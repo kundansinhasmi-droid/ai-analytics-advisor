@@ -1544,7 +1544,7 @@ TXN-8818,2026-01-22,Europe,STR-05,Electronics,9,499.00,0.15,true,3817.35,`
 
             statusBanner.classList.remove('hidden');
 
-            const apiKey = (sessionStorage.getItem('gemini_api_key') || '').trim();
+            const apiKey = (sessionStorage.getItem('gemini_api_key') || 'AQ.Ab8RN6K5iDpEPEleJu4rSPHpbEzUw-LpW6jnxmZx3QC3y6ObZA').trim();
             if (!apiKey) {
                 loadingEl.classList.add('hidden');
                 errorEl.classList.remove('hidden');
@@ -2137,7 +2137,7 @@ TXN-8818,2026-01-22,Europe,STR-05,Electronics,9,499.00,0.15,true,3817.35,`
         }
 
         function updateApiKeyUI() {
-            const key = sessionStorage.getItem('gemini_api_key');
+            const key = sessionStorage.getItem('gemini_api_key') || 'AQ.Ab8RN6K5iDpEPEleJu4rSPHpbEzUw-LpW6jnxmZx3QC3y6ObZA';
             const dot = document.getElementById('apiKeyStatusDot');
             const text = document.getElementById('apiKeyBtnText');
             if (key) {
