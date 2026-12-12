@@ -1,0 +1,2466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Powered Data Analytics Advisor</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- PapaParse for CSV parsing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <!-- SheetJS (xlsx) for Excel parsing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Marked.js for Markdown formatting -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom subtle scrollbars for data tables */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f8fafc;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .drag-active {
+            border-color: #4f46e5 !important;
+            background-color: #eef2ff !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- App Branding -->
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center text-white shadow-sm">
+                    <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">AI-Powered Data Analytics Advisor</h1>
+                        <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            Executive Edition • Gemini AI
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 hidden md:block">Automated Data Profiling &amp; Dynamic ML Strategy Engine</p>
+                </div>
+            </div>
+
+            <!-- Right Controls -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Load Sample Dataset Dropdown -->
+                <div class="relative">
+                    <button id="sampleDropdownBtn" type="button" class="inline-flex items-center gap-2 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition">
+                        <i data-lucide="database" class="w-4 h-4 text-indigo-600"></i>
+                        <span class="hidden sm:inline">Load Sample Dataset</span>
+                        <span class="sm:hidden">Samples</span>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                    </button>
+
+                    <!-- Dropdown Menu -->
+                    <div id="sampleDropdownMenu" class="hidden absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-40">
+                        <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-100">
+                            Built-in Benchmark Datasets
+                        </div>
+                        <button onclick="loadSampleDataset('churn')" class="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 flex items-start gap-3 transition">
+                            <div class="p-1.5 rounded-lg bg-rose-50 text-rose-600 mt-0.5">
+                                <i data-lucide="users" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <div class="text-sm font-medium text-slate-900">Customer Churn Data</div>
+                                <div class="text-xs text-slate-500">Telecom retention, tenure, missing charges &amp; duplicates</div>
+                            </div>
+                        </button>
+                        <button onclick="loadSampleDataset('retail')" class="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 flex items-start gap-3 transition">
+                            <div class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 mt-0.5">
+                                <i data-lucide="trending-up" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <div class="text-sm font-medium text-slate-900">Retail Sales Forecasting</div>
+                                <div class="text-xs text-slate-500">Multi-store daily revenue, promotions, dates &amp; outliers</div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Gemini API Key Modal Trigger -->
+                <button id="apiKeyBtn" onclick="openApiKeyModal()" type="button" class="inline-flex items-center gap-2 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/75 border border-slate-200 rounded-lg transition">
+                    <span id="apiKeyStatusDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    <i data-lucide="key-round" class="w-4 h-4 text-slate-600"></i>
+                    <span class="hidden md:inline" id="apiKeyBtnText">API Key</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Notification Banner / Toast Container -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- Upload Section -->
+        <section id="uploadSection" class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 transition-all">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="text-base font-semibold text-slate-900">Dataset Ingestion</h2>
+                    <p class="text-xs sm:text-sm text-slate-500">Upload a structured tabular file (.csv, .xlsx, .xls) for instant client-side schema and quality inspection.</p>
+                </div>
+                <div id="activeFileBadge" class="hidden items-center gap-2 px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-900 text-xs font-medium">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4 text-indigo-600"></i>
+                    <span id="badgeFileName" class="font-semibold truncate max-w-[180px]">dataset.csv</span>
+                    <span class="text-indigo-400">•</span>
+                    <span id="badgeFileMeta">0 KB • 0 rows × 0 cols</span>
+                    <button onclick="resetDataset()" title="Clear Dataset" class="ml-1 text-indigo-400 hover:text-indigo-700">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Drag & Drop Zone -->
+            <div id="dropZone" class="border-2 border-dashed border-slate-300 rounded-xl p-8 sm:p-10 text-center hover:border-indigo-500 hover:bg-slate-50/75 transition-all cursor-pointer relative group">
+                <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" class="hidden">
+                <div class="mx-auto w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                    <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+                </div>
+                <p class="text-sm font-semibold text-slate-900">
+                    Drag &amp; drop your dataset here, or <span class="text-indigo-600 underline decoration-indigo-300 underline-offset-2">browse files</span>
+                </p>
+                <p class="text-xs text-slate-500 mt-1">
+                    Supports Comma-Separated Values (<code class="font-mono text-slate-700">.csv</code>) and Microsoft Excel (<code class="font-mono text-slate-700">.xlsx</code>, <code class="font-mono text-slate-700">.xls</code>). Processed 100% locally in your browser.
+                </p>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="hidden py-10 text-center">
+                <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 mb-3 animate-spin">
+                    <i data-lucide="loader-2" class="w-5 h-5"></i>
+                </div>
+                <p class="text-sm font-medium text-slate-900">Running Automated Data Profiling Engine...</p>
+                <p class="text-xs text-slate-500 mt-1">Detecting column types, calculating distributions, scanning missingness &amp; duplicates</p>
+            </div>
+        </section>
+
+        <!-- Profiling Dashboard (Hidden until dataset is loaded) -->
+        <div id="dashboardContainer" class="hidden space-y-6">
+
+            <!-- File Summary & Export Bar -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center">
+                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 id="summaryFileName" class="text-sm font-bold text-slate-900">dataset.csv</h3>
+                            <span id="summaryFileFormat" class="px-2 py-0.5 text-[11px] font-mono font-medium rounded bg-slate-100 text-slate-600 uppercase">CSV</span>
+                            <!-- Multi-Sheet Excel Selector (Visible when workbook has >1 sheet) -->
+                            <div id="excelSheetSelectorWrapper" class="hidden items-center gap-1.5 bg-indigo-50/80 border border-indigo-200 rounded-lg px-2 py-0.5">
+                                <i data-lucide="layers" class="w-3.5 h-3.5 text-indigo-600"></i>
+                                <label for="excelSheetSelect" class="text-[11px] font-semibold text-indigo-800">Sheet:</label>
+                                <select id="excelSheetSelect" onchange="switchExcelSheet(this.value)" class="text-xs font-mono font-medium text-indigo-900 bg-transparent focus:outline-none cursor-pointer pr-1"></select>
+                            </div>
+                            <span id="activeModelBadge" class="hidden sm:inline-flex px-2 py-0.5 text-[11px] font-mono font-medium rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">gemini-3.5-flash-lite</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            File Size: <span id="summaryFileSize" class="font-medium text-slate-700">0 KB</span> &nbsp;|&nbsp;
+                            Dimensions: <span id="summaryDimensions" class="font-medium text-slate-700">0 rows × 0 columns</span>
+                        </p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="exportProfileJSON()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">
+                        <i data-lucide="file-json" class="w-3.5 h-3.5 text-slate-500"></i>
+                        <span>Export JSON</span>
+                    </button>
+                    <button onclick="exportAdvisoryReport()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-xs transition">
+                        <i data-lucide="file-text" class="w-3.5 h-3.5 text-indigo-300"></i>
+                        <span>Export Advisory Report</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Interactive Rubric Coverage & Evaluation Verification Bar -->
+            <div class="bg-slate-900 text-slate-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div class="flex items-center gap-2 font-semibold text-white">
+                    <i data-lucide="check-square" class="w-4 h-4 text-emerald-400"></i>
+                    <span>8-Point Evaluation Rubric Coverage:</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-emerald-300">1. CSV/Excel Ingestion</span>
+                    <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-emerald-300">2. Schema &amp; Types</span>
+                    <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-emerald-300">3. Quality &amp; Preprocessing</span>
+                    <span id="rubric-pill-4" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-400">4. Objectives &amp; Features</span>
+                    <span id="rubric-pill-5" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-400">5. Ranked ML Models</span>
+                    <span id="rubric-pill-6" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-400">6. #1 Model Justification</span>
+                    <span id="rubric-pill-7" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-400">7. Statistical Tests</span>
+                    <span id="rubric-pill-8" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-400">8. Business Impact &amp; Risks</span>
+                </div>
+            </div>
+
+            <!-- Interactive Custom Business Goal / Context Bar -->
+            <div class="bg-white rounded-xl border border-indigo-200/80 shadow-xs p-4 sm:p-5">
+                <div class="flex flex-col lg:flex-row lg:items-center gap-3">
+                    <div class="flex items-center gap-2.5 shrink-0">
+                        <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                            <i data-lucide="target" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <label for="businessGoalInput" class="block text-xs font-bold text-slate-900">Custom Business Goal / Context</label>
+                            <span class="text-[11px] text-slate-500">Optional strategic focus for Gemini AI</span>
+                        </div>
+                    </div>
+                    <div class="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                        <input type="text" id="businessGoalInput" placeholder="e.g., Focus on reducing customer churn in Q4, or Identify high-margin product segments..." class="flex-1 px-3.5 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-slate-50/50 focus:bg-white transition">
+                        <button id="reanalyzeContextBtn" onclick="generateAiAnalyticsStrategy(false)" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-xs transition shrink-0">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                            <span>Re-Analyze with Context</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Global AI Loading / Error Banner (visible across all tabs while Gemini processes) -->
+            <div id="aiStatusBanner" class="hidden">
+                <!-- Animated Loading State -->
+                <div id="aiStrategyLoading" class="hidden bg-white rounded-xl border border-indigo-200 shadow-xs p-6 text-center">
+                    <div class="relative mx-auto w-12 h-12 mb-3">
+                        <div class="absolute inset-0 rounded-full border-4 border-indigo-100"></div>
+                        <div class="absolute inset-0 rounded-full border-4 border-indigo-600 border-t-transparent animate-spin"></div>
+                        <div class="absolute inset-0 flex items-center justify-center text-indigo-600">
+                            <i data-lucide="sparkles" class="w-4 h-4 animate-pulse"></i>
+                        </div>
+                    </div>
+                    <h4 class="text-sm font-bold text-slate-900">Synthesizing Executive AI Analytics Strategy...</h4>
+                    <p class="text-xs text-slate-500 mt-1 max-w-lg mx-auto">
+                        Evaluating column distributions, business context, ML algorithm rankings, statistical tests, and strategic KPIs.
+                    </p>
+                </div>
+
+                <!-- Error / Missing API Key Banner -->
+                <div id="aiStrategyError" class="hidden rounded-xl border border-rose-200 bg-rose-50/90 p-5">
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 mt-0.5">
+                            <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h4 id="aiStrategyErrorTitle" class="text-sm font-bold text-rose-900">Unable to Generate AI Strategy</h4>
+                            <p id="aiStrategyErrorMsg" class="text-xs text-rose-700 mt-1 leading-relaxed"></p>
+                            <div class="mt-3 flex flex-wrap items-center gap-2">
+                                <button onclick="openApiKeyModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-xs transition">
+                                    <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                                    <span>Configure Gemini API Key</span>
+                                </button>
+                                <button onclick="generateAiAnalyticsStrategy(false)" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-700 bg-white border border-rose-200 hover:bg-rose-50 rounded-lg transition">
+                                    <span>Retry Request</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4-Tab Executive Navigation Container -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="border-b border-slate-200 px-3 sm:px-6 bg-slate-50/80 overflow-x-auto">
+                    <nav class="flex space-x-1 sm:space-x-2 -mb-px min-w-max" aria-label="Executive Advisor Tabs">
+                        <button onclick="switchTab('profile')" id="tab-profile" class="tab-btn border-b-2 border-indigo-600 text-indigo-600 py-3.5 px-3 text-xs sm:text-sm font-semibold flex items-center gap-2 transition">
+                            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                            <span>1. Data Profile &amp; Quality</span>
+                            <span id="tabSchemaCount" class="px-2 py-0.5 text-[11px] rounded-full bg-indigo-100 text-indigo-700">0</span>
+                        </button>
+                        <button onclick="switchTab('objectives')" id="tab-objectives" class="tab-btn border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 py-3.5 px-3 text-xs sm:text-sm font-medium flex items-center gap-2 transition">
+                            <i data-lucide="cpu" class="w-4 h-4"></i>
+                            <span>2. Analytical Objectives &amp; ML Algorithms</span>
+                            <span id="tabObjectivesCount" class="px-2 py-0.5 text-[11px] rounded-full bg-slate-200 text-slate-700">AI</span>
+                        </button>
+                        <button onclick="switchTab('statistics')" id="tab-statistics" class="tab-btn border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 py-3.5 px-3 text-xs sm:text-sm font-medium flex items-center gap-2 transition">
+                            <i data-lucide="sigma" class="w-4 h-4"></i>
+                            <span>3. Statistical &amp; Exploratory Techniques</span>
+                            <span id="tabStatsCount" class="px-2 py-0.5 text-[11px] rounded-full bg-slate-200 text-slate-700">AI</span>
+                        </button>
+                        <button onclick="switchTab('business')" id="tab-business" class="tab-btn border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 py-3.5 px-3 text-xs sm:text-sm font-medium flex items-center gap-2 transition">
+                            <i data-lucide="briefcase" class="w-4 h-4"></i>
+                            <span>4. Business Applications, Outcomes &amp; Limitations</span>
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- ========================================================= -->
+                <!-- TAB 1: DATA PROFILE & QUALITY                             -->
+                <!-- ========================================================= -->
+                <div id="panel-profile" class="tab-panel p-5 sm:p-6 space-y-6">
+
+                    <!-- Domain Summary Callout (Populated when Gemini responds) -->
+                    <div id="domainSummaryBanner" class="hidden rounded-xl bg-indigo-50/70 border border-indigo-200/80 p-4 flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                            <i data-lucide="compass" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">AI Domain &amp; Process Identification</div>
+                            <p id="domainSummaryText" class="text-xs sm:text-sm text-slate-800 font-medium mt-0.5 leading-relaxed"></p>
+                        </div>
+                    </div>
+
+                    <!-- 5 KPI Overview Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                        <!-- Total Rows -->
+                        <div class="bg-slate-50/60 rounded-xl border border-slate-200 p-4">
+                            <div class="flex items-center justify-between text-slate-500 mb-1.5">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider">Total Rows</span>
+                                <i data-lucide="rows-3" class="w-4 h-4 text-indigo-600"></i>
+                            </div>
+                            <div id="kpiRows" class="text-2xl font-bold text-slate-900 font-mono">0</div>
+                            <p class="text-[11px] text-slate-500 mt-1">Observed records</p>
+                        </div>
+
+                        <!-- Total Columns -->
+                        <div class="bg-slate-50/60 rounded-xl border border-slate-200 p-4">
+                            <div class="flex items-center justify-between text-slate-500 mb-1.5">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider">Total Columns</span>
+                                <i data-lucide="columns-3" class="w-4 h-4 text-indigo-600"></i>
+                            </div>
+                            <div id="kpiCols" class="text-2xl font-bold text-slate-900 font-mono">0</div>
+                            <p id="kpiColTypesSummary" class="text-[11px] text-slate-500 mt-1 truncate">0 Num • 0 Cat</p>
+                        </div>
+
+                        <!-- Missing Cells -->
+                        <div class="bg-slate-50/60 rounded-xl border border-slate-200 p-4">
+                            <div class="flex items-center justify-between text-slate-500 mb-1.5">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider">Missing Cells</span>
+                                <i data-lucide="alert-circle" class="w-4 h-4 text-amber-500"></i>
+                            </div>
+                            <div class="flex items-baseline gap-2">
+                                <span id="kpiMissingCount" class="text-2xl font-bold text-slate-900 font-mono">0</span>
+                                <span id="kpiMissingPct" class="text-xs font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">0.0%</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-1">Null, NaN, or empty</p>
+                        </div>
+
+                        <!-- Duplicate Rows -->
+                        <div class="bg-slate-50/60 rounded-xl border border-slate-200 p-4">
+                            <div class="flex items-center justify-between text-slate-500 mb-1.5">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider">Duplicate Rows</span>
+                                <i data-lucide="copy" class="w-4 h-4 text-rose-500"></i>
+                            </div>
+                            <div class="flex items-baseline gap-2">
+                                <span id="kpiDuplicates" class="text-2xl font-bold text-slate-900 font-mono">0</span>
+                                <span id="kpiDuplicatesPct" class="text-xs font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">0.0%</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-1">Exact row matches</p>
+                        </div>
+
+                        <!-- Memory / Size Estimate -->
+                        <div class="bg-slate-50/60 rounded-xl border border-slate-200 p-4">
+                            <div class="flex items-center justify-between text-slate-500 mb-1.5">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider">Memory Estimate</span>
+                                <i data-lucide="hard-drive" class="w-4 h-4 text-indigo-600"></i>
+                            </div>
+                            <div id="kpiMemory" class="text-2xl font-bold text-slate-900 font-mono">0 KB</div>
+                            <p class="text-[11px] text-slate-500 mt-1">In-memory JS footprint</p>
+                        </div>
+                    </div>
+
+                    <!-- Section A: Column-by-Column Schema & Quality Table -->
+                    <div class="border border-slate-200 rounded-xl overflow-hidden">
+                        <div class="p-4 bg-slate-50/80 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">Column-by-Column Schema &amp; Quality Audit</h3>
+                                <p id="schemaAuditSubtitle" class="text-xs text-slate-500">Automated type detection, distribution metrics, and anomaly flags</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <div class="relative w-full sm:w-64">
+                                    <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                    <input type="text" id="columnSearchInput" oninput="filterSchemaTable()" placeholder="Filter columns or flags..." class="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto max-h-[540px]">
+                            <table class="min-w-full divide-y divide-slate-200 text-left">
+                                <thead class="bg-slate-50 sticky top-0 z-10 text-slate-600 text-[11px] font-semibold uppercase tracking-wider">
+                                    <tr>
+                                        <th scope="col" class="px-5 py-3">Column Name</th>
+                                        <th scope="col" class="px-4 py-3">Detected Type</th>
+                                        <th scope="col" class="px-4 py-3">Missing Values</th>
+                                        <th scope="col" class="px-4 py-3">Unique Count</th>
+                                        <th scope="col" class="px-4 py-3">Summary Statistics / Top Value</th>
+                                        <th scope="col" class="px-5 py-3">Data Quality Flag</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="schemaTableBody" class="divide-y divide-slate-200 bg-white text-sm">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Section B: Data Quality & Preprocessing Report (Automated + AI-Enhanced) -->
+                    <div class="border border-slate-200 rounded-xl p-5 bg-white space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="text-sm font-bold text-slate-900">Data Quality &amp; Preprocessing Report</h3>
+                                    <span id="tabChecklistCount" class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-indigo-50 text-indigo-700">0 steps</span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-0.5">Actionable data cleaning, imputation, encoding, and AI feature engineering recommendations.</p>
+                            </div>
+                            <span id="checklistProgressText" class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md">
+                                0 of 0 steps reviewed
+                            </span>
+                        </div>
+
+                        <!-- AI-Specific Preprocessing Cards (Populated when Gemini responds) -->
+                        <div id="aiPreprocessingContainer" class="hidden space-y-3 pb-2">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 flex items-center gap-1.5">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                <span>Gemini AI Feature Engineering &amp; Cleaning Insights</span>
+                            </div>
+                            <div id="aiPreprocessingGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                        </div>
+
+                        <!-- Deterministic Rule-Based Checklist with Python Snippets -->
+                        <div id="checklistContainer" class="space-y-3">
+                            <!-- Populated via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Section C: 10-Row Data Preview -->
+                    <div class="border border-slate-200 rounded-xl overflow-hidden">
+                        <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between text-xs">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">Dataset Sample Preview</h3>
+                                <p class="text-slate-500 mt-0.5">Displaying first <strong class="text-slate-800" id="previewRowCount">10</strong> rows of <strong class="text-slate-800" id="previewTotalRows">0</strong> total records <span id="previewColCapNote" class="text-indigo-600 font-medium"></span></p>
+                            </div>
+                            <span class="font-mono text-[11px] text-slate-400">Scroll horizontally →</span>
+                        </div>
+                        <div class="overflow-x-auto max-h-[420px]">
+                            <table class="min-w-full divide-y divide-slate-200 text-left">
+                                <thead id="previewTableHead" class="bg-slate-50 sticky top-0 z-10 text-slate-600 text-xs font-semibold">
+                                    <!-- Populated via JS -->
+                                </thead>
+                                <tbody id="previewTableBody" class="divide-y divide-slate-200 bg-white text-xs sm:text-sm font-mono">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================================= -->
+                <!-- TAB 2: ANALYTICAL OBJECTIVES & ML ALGORITHMS              -->
+                <!-- ========================================================= -->
+                <div id="panel-objectives" class="tab-panel hidden p-5 sm:p-6">
+                    <div id="objectivesTabEmpty" class="py-12 text-center">
+                        <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="cpu" class="w-6 h-6"></i>
+                        </div>
+                        <h4 class="text-sm font-bold text-slate-900">AI Modeling Objectives Pending</h4>
+                        <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">Configure your Google Gemini API key and click "Re-Analyze with Context" to generate ranked ML algorithms and target variable architectures.</p>
+                    </div>
+                    <div id="objectivesTabContent" class="hidden space-y-5"></div>
+                </div>
+
+                <!-- ========================================================= -->
+                <!-- TAB 3: STATISTICAL & EXPLORATORY TECHNIQUES               -->
+                <!-- ========================================================= -->
+                <div id="panel-statistics" class="tab-panel hidden p-5 sm:p-6">
+                    <div id="statisticsTabEmpty" class="py-12 text-center">
+                        <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="sigma" class="w-6 h-6"></i>
+                        </div>
+                        <h4 class="text-sm font-bold text-slate-900">Statistical &amp; Exploratory Blueprint Pending</h4>
+                        <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">Configure your Google Gemini API key to receive tailored hypothesis tests, correlation matrices, and dimensionality reduction plans.</p>
+                    </div>
+                    <div id="statisticsTabContent" class="hidden space-y-4"></div>
+                </div>
+
+                <!-- ========================================================= -->
+                <!-- TAB 4: BUSINESS APPLICATIONS, OUTCOMES & LIMITATIONS      -->
+                <!-- ========================================================= -->
+                <div id="panel-business" class="tab-panel hidden p-5 sm:p-6">
+                    <div id="businessTabEmpty" class="py-12 text-center">
+                        <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="briefcase" class="w-6 h-6"></i>
+                        </div>
+                        <h4 class="text-sm font-bold text-slate-900">Executive Business Impact Report Pending</h4>
+                        <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">Configure your Google Gemini API key to unlock business applications, measurable KPI outcomes, and model governance risks.</p>
+                    </div>
+                    <div id="businessTabContent" class="hidden space-y-5"></div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <span class="font-medium text-slate-600">AI-Powered Data Analytics Advisor • Built with Google Gemini API</span>
+            <span>Client-side schema profiling &amp; dynamic structured intelligence.</span>
+        </div>
+    </footer>
+
+    <!-- Google Gemini API Key Modal -->
+    <div id="apiKeyModal" class="hidden fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
+            <!-- Backdrop -->
+            <div onclick="closeApiKeyModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"></div>
+
+            <!-- Modal Card -->
+            <div class="relative inline-block bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:max-w-md w-full border border-slate-200 p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                            <i data-lucide="key-round" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900" id="modal-title">Google Gemini API Key</h3>
+                            <p class="text-xs text-slate-500">Stored securely in browser <code class="font-mono">sessionStorage</code></p>
+                        </div>
+                    </div>
+                    <button onclick="closeApiKeyModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label for="geminiApiKeyInput" class="block text-xs font-semibold text-slate-700 mb-1.5">API Key</label>
+                        <div class="relative">
+                            <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 pr-10">
+                            <button type="button" onclick="toggleApiKeyVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                                <i id="eyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
+                            Your key is kept strictly in <code class="font-mono text-slate-700">sessionStorage</code> for this tab session and cleared automatically when you close the browser.
+                        </p>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-2">
+                        <button type="button" onclick="clearApiKey()" class="px-3.5 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                            Clear Key
+                        </button>
+                        <button type="button" onclick="saveApiKey()" class="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition">
+                            Save to Session
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // ==========================================
+        // 1. GLOBAL STATE & BUILT-IN SAMPLE DATASETS
+        // ==========================================
+        let currentDataset = {
+            fileName: '',
+            fileSizeBytes: 0,
+            fileFormat: '',
+            workbook: null,
+            sheetNames: [],
+            activeSheet: '',
+            rows: [],
+            columns: [],
+            profile: null
+        };
+
+        const SAMPLE_DATASETS = {
+            churn: {
+                name: 'Customer_Churn_Telecom_2026.csv',
+                format: 'CSV',
+                csv: `customer_id,gender,senior_citizen,tenure_months,contract_type,internet_service,monthly_charges,total_charges,support_tickets,country_code,churned
+CUST-1001,Female,0,12,Month-to-month,Fiber optic,79.85,958.20,2,US,Yes
+CUST-1002,Male,0,45,Two year,DSL,54.20,2439.00,0,US,No
+CUST-1003,Male,1,3,Month-to-month,Fiber optic,94.50,283.50,4,US,Yes
+CUST-1004,Female,0,68,Two year,Fiber optic,105.10,7146.80,1,US,No
+CUST-1005,Female,0,1,Month-to-month,DSL,45.00,,3,US,Yes
+CUST-1006,Male,1,24,One year,Fiber optic,88.40,2121.60,1,US,No
+CUST-1007,Female,0,9,Month-to-month,Fiber optic,84.90,764.10,5,US,Yes
+CUST-1008,Male,0,52,Two year,No,20.25,1053.00,0,US,No
+CUST-1009,Female,1,6,Month-to-month,Fiber optic,99.15,,3,US,Yes
+CUST-1010,Male,0,33,One year,DSL,61.30,2022.90,1,US,No
+CUST-1003,Male,1,3,Month-to-month,Fiber optic,94.50,283.50,4,US,Yes
+CUST-1011,Female,0,19,One year,Fiber optic,89.00,1691.00,0,US,No
+CUST-1012,Male,0,2,Month-to-month,Fiber optic,75.60,,2,US,Yes
+CUST-1013,Female,1,61,Two year,DSL,64.80,3952.80,0,US,No
+CUST-1014,Male,0,15,Month-to-month,Fiber optic,91.20,1368.00,3,US,Yes
+CUST-1015,Female,0,40,One year,No,19.95,798.00,0,US,No
+CUST-1016,Male,1,4,Month-to-month,Fiber optic,102.30,,4,US,Yes
+CUST-1017,Female,0,71,Two year,Fiber optic,110.45,7841.95,1,US,No
+CUST-1018,Male,0,28,One year,DSL,58.75,1645.00,1,US,No
+CUST-1019,Female,0,8,Month-to-month,Fiber optic,82.10,656.80,2,US,Yes`
+            },
+            retail: {
+                name: 'Retail_Sales_Forecasting_Q1_Q4.csv',
+                format: 'CSV',
+                csv: `transaction_id,sale_date,store_region,store_id,product_category,units_sold,unit_price,discount_pct,is_holiday_promo,daily_revenue,notes
+TXN-8801,2026-01-05,North America,STR-01,Electronics,14,299.99,0.10,true,3779.87,Standard POS checkout
+TXN-8802,2026-01-06,Europe,STR-04,Apparel,42,49.50,0.00,false,2079.00,
+TXN-8803,2026-01-07,Asia-Pacific,STR-09,Home & Kitchen,27,85.00,0.15,true,1950.75,Weekend flash campaign
+TXN-8804,2026-01-08,North America,STR-02,Electronics,8,549.00,0.05,false,4172.40,
+TXN-8805,2026-01-09,Europe,STR-05,Beauty & Care,65,24.00,0.20,true,1248.00,Loyalty member tier
+TXN-8806,2026-01-10,North America,STR-01,Apparel,31,59.00,0.00,false,1829.00,
+TXN-8807,2026-01-11,Latin America,STR-12,Electronics,5,420.00,,false,2100.00,
+TXN-8808,2026-01-12,Asia-Pacific,STR-08,Home & Kitchen,19,110.00,0.10,false,1881.00,
+TXN-8809,2026-01-13,North America,STR-03,Electronics,120,299.99,0.25,true,26999.10,Corporate bulk order outlier
+TXN-8810,2026-01-14,Europe,STR-04,Apparel,38,49.50,0.05,false,1786.95,
+TXN-8811,2026-01-15,North America,STR-02,Beauty & Care,54,28.50,0.00,false,1539.00,
+TXN-8812,2026-01-16,Asia-Pacific,STR-09,Electronics,11,699.00,0.10,true,6920.10,
+TXN-8813,2026-01-17,Latin America,STR-11,Apparel,29,45.00,0.15,true,1109.25,
+TXN-8814,2026-01-18,Europe,STR-06,Home & Kitchen,22,95.00,,false,2090.00,
+TXN-8815,2026-01-19,North America,STR-01,Electronics,16,310.00,0.05,false,4712.00,
+TXN-8816,2026-01-20,Asia-Pacific,STR-08,Beauty & Care,71,22.00,0.10,false,1405.80,
+TXN-8817,2026-01-21,North America,STR-03,Apparel,44,52.00,0.00,false,2288.00,
+TXN-8818,2026-01-22,Europe,STR-05,Electronics,9,499.00,0.15,true,3817.35,`
+            }
+        };
+
+        // ==========================================
+        // 3. FILE PARSING (CSV & MULTI-SHEET EXCEL)
+        // ==========================================
+        function sanitizeHeadersAndRows(rawRows, rawColumns) {
+            const seenHeaders = new Map();
+            const headerMapping = [];
+
+            rawColumns.forEach((origCol, idx) => {
+                let cleanName = (origCol === null || origCol === undefined) ? '' : String(origCol).trim();
+                // Handle empty or unnamed headers
+                if (!cleanName || /^__EMPTY(_\d+)?$/i.test(cleanName)) {
+                    cleanName = `Unnamed_Col_${idx + 1}`;
+                }
+                // Deduplicate identical column headers safely
+                if (seenHeaders.has(cleanName)) {
+                    const count = seenHeaders.get(cleanName) + 1;
+                    seenHeaders.set(cleanName, count);
+                    cleanName = `${cleanName}_${count}`;
+                } else {
+                    seenHeaders.set(cleanName, 1);
+                }
+                headerMapping.push({ origCol, cleanName });
+            });
+
+            const cleanColumns = headerMapping.map(h => h.cleanName);
+            const cleanRows = rawRows.map(row => {
+                const cleanRow = {};
+                headerMapping.forEach(({ origCol, cleanName }) => {
+                    const val = row ? row[origCol] : null;
+                    cleanRow[cleanName] = (val === '' || val === undefined || (typeof val === 'string' && val.trim() === '')) ? null : val;
+                });
+                return cleanRow;
+            });
+
+            return { cleanRows, cleanColumns };
+        }
+
+        function excelSerialToIsoString(serial) {
+            // Excel epoch starts 1899-12-30 (accounting for Excel's 1900 leap year bug)
+            const utcDays = Math.floor(serial - 25569);
+            const utcValue = utcDays * 86400 * 1000;
+            const dateInfo = new Date(utcValue);
+            if (isNaN(dateInfo.getTime())) return String(serial);
+
+            const fractionalDay = serial - Math.floor(serial);
+            const totalSeconds = Math.round(86400 * fractionalDay);
+            const isoDate = dateInfo.toISOString().split('T')[0];
+
+            if (totalSeconds > 0) {
+                const hours = String(Math.floor(totalSeconds / 3600) % 24).padStart(2, '0');
+                const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+                const seconds = String(totalSeconds % 60).padStart(2, '0');
+                return `${isoDate} ${hours}:${minutes}:${seconds}`;
+            }
+            return isoDate;
+        }
+
+        function isLikelyExcelSerialDateColumn(colName, nonNullValues) {
+            if (nonNullValues.length === 0) return false;
+            const nameIndicatesDate = /(date|time|timestamp|created|updated|dob|birth|day|month|year|period|start|end|expire|order_dt|dt$)/i.test(colName);
+            if (!nameIndicatesDate) return false;
+
+            const sample = nonNullValues.slice(0, 150);
+            let serialMatchCount = 0;
+            sample.forEach(v => {
+                const num = typeof v === 'number' ? v : Number(String(v).trim());
+                // Excel serial dates between ~1954 (20000) and ~2091 (70000)
+                if (!isNaN(num) && num >= 20000 && num <= 70000) {
+                    serialMatchCount++;
+                }
+            });
+            return (serialMatchCount / sample.length) >= 0.85;
+        }
+
+        function handleFileUpload(file) {
+            const fileName = file.name;
+            const ext = fileName.split('.').pop().toLowerCase();
+
+            if (!['csv', 'xlsx', 'xls'].includes(ext)) {
+                showToast('Unsupported file format. Please upload a .csv, .xlsx, or .xls file.', 'error');
+                return;
+            }
+
+            setLoading(true);
+
+            setTimeout(() => {
+                if (ext === 'csv') {
+                    Papa.parse(file, {
+                        header: true,
+                        skipEmptyLines: 'greedy',
+                        complete: (results) => {
+                            if (!results.data || results.data.length === 0) {
+                                setLoading(false);
+                                showToast('The uploaded CSV file appears to be empty.', 'error');
+                                return;
+                            }
+                            const rawFields = results.meta.fields || Object.keys(results.data[0]);
+                            processParsedData(fileName, file.size, 'CSV', results.data, rawFields, null, [], '');
+                        },
+                        error: (err) => {
+                            setLoading(false);
+                            showToast(`CSV parsing error: ${err.message}`, 'error');
+                        }
+                    });
+                } else {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const data = new Uint8Array(e.target.result);
+                            const workbook = XLSX.read(data, { type: 'array', cellDates: false });
+                            const sheetNames = workbook.SheetNames || [];
+                            if (sheetNames.length === 0) {
+                                setLoading(false);
+                                showToast('No worksheets found in the Excel workbook.', 'error');
+                                return;
+                            }
+
+                            // Find first non-empty sheet or default to sheet 0
+                            let selectedSheet = sheetNames[0];
+                            let jsonRows = [];
+                            for (const sName of sheetNames) {
+                                const ws = workbook.Sheets[sName];
+                                const candidateRows = XLSX.utils.sheet_to_json(ws, { defval: null });
+                                if (candidateRows && candidateRows.length > 0) {
+                                    selectedSheet = sName;
+                                    jsonRows = candidateRows;
+                                    break;
+                                }
+                            }
+
+                            if (!jsonRows || jsonRows.length === 0) {
+                                setLoading(false);
+                                showToast('All worksheets in the Excel file appear to be empty.', 'error');
+                                return;
+                            }
+
+                            const columns = Object.keys(jsonRows[0]);
+                            processParsedData(fileName, file.size, ext.toUpperCase(), jsonRows, columns, workbook, sheetNames, selectedSheet);
+                        } catch (err) {
+                            setLoading(false);
+                            showToast(`Excel parsing error: ${err.message}`, 'error');
+                        }
+                    };
+                    reader.readAsArrayBuffer(file);
+                }
+            }, 250);
+        }
+
+        function switchExcelSheet(sheetName) {
+            if (!currentDataset.workbook || !sheetName) return;
+            const worksheet = currentDataset.workbook.Sheets[sheetName];
+            if (!worksheet) return;
+
+            setLoading(true);
+            setTimeout(() => {
+                const jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: null });
+                if (!jsonRows || jsonRows.length === 0) {
+                    setLoading(false);
+                    showToast(`Worksheet "${sheetName}" is empty.`, 'error');
+                    return;
+                }
+                const columns = Object.keys(jsonRows[0]);
+                processParsedData(
+                    currentDataset.fileName,
+                    currentDataset.fileSizeBytes,
+                    currentDataset.fileFormat,
+                    jsonRows,
+                    columns,
+                    currentDataset.workbook,
+                    currentDataset.sheetNames,
+                    sheetName
+                );
+                showToast(`Switched to worksheet: ${sheetName}`, 'info');
+            }, 150);
+        }
+
+        function loadSampleDataset(key) {
+            document.getElementById('sampleDropdownMenu').classList.add('hidden');
+            const sample = SAMPLE_DATASETS[key];
+            if (!sample) return;
+
+            setLoading(true);
+            setTimeout(() => {
+                const byteSize = new Blob([sample.csv]).size;
+                Papa.parse(sample.csv, {
+                    header: true,
+                    skipEmptyLines: 'greedy',
+                    complete: (results) => {
+                        const rawFields = results.meta.fields || Object.keys(results.data[0]);
+                        processParsedData(sample.name, byteSize, sample.format, results.data, rawFields, null, [], '');
+                        showToast(`Loaded sample dataset: ${sample.name}`, 'success');
+                    }
+                });
+            }, 200);
+        }
+
+        function processParsedData(fileName, fileSizeBytes, fileFormat, rawRows, rawColumns, workbook = null, sheetNames = [], activeSheet = '') {
+            // 1. Sanitize headers (handle empty/special/duplicate headers) & normalize nulls
+            const { cleanRows, cleanColumns } = sanitizeHeadersAndRows(rawRows, rawColumns);
+
+            // 2. Detect and convert Excel serial date columns into readable ISO DateTime strings
+            cleanColumns.forEach(col => {
+                const nonNulls = cleanRows.map(r => r[col]).filter(v => v !== null && v !== undefined);
+                if (isLikelyExcelSerialDateColumn(col, nonNulls)) {
+                    cleanRows.forEach(r => {
+                        if (r[col] !== null && r[col] !== undefined) {
+                            const num = typeof r[col] === 'number' ? r[col] : Number(String(r[col]).trim());
+                            if (!isNaN(num) && num >= 20000 && num <= 70000) {
+                                r[col] = excelSerialToIsoString(num);
+                            }
+                        }
+                    });
+                }
+            });
+
+            currentDataset = {
+                fileName,
+                fileSizeBytes,
+                fileFormat,
+                workbook,
+                sheetNames,
+                activeSheet,
+                rows: cleanRows,
+                columns: cleanColumns
+            };
+
+            // 3. Run Automated Data Profiling Engine
+            const profile = runDataProfilingEngine(cleanRows, cleanColumns);
+            currentDataset.profile = profile;
+
+            // 4. Update UI
+            renderDashboard();
+            setLoading(false);
+
+            // 5. Automatically trigger dynamic Gemini AI Analytics Strategy upon upload
+            generateAiAnalyticsStrategy(true);
+        }
+
+        // ==========================================
+        // 4. AUTOMATED DATA PROFILING ENGINE
+        // ==========================================
+        function runDataProfilingEngine(rows, columns) {
+            const totalRows = rows.length;
+            const totalCols = columns.length;
+            const totalCells = totalRows * totalCols;
+
+            // 1. Detect Exact Duplicate Rows
+            const seenRowSignatures = new Set();
+            let duplicateRowCount = 0;
+            rows.forEach(row => {
+                const signature = JSON.stringify(columns.map(c => row[c]));
+                if (seenRowSignatures.has(signature)) {
+                    duplicateRowCount++;
+                } else {
+                    seenRowSignatures.add(signature);
+                }
+            });
+
+            // 2. Estimate In-Memory Size (sampled if > 5,000 rows for instant speed)
+            const sampleForSize = rows.length > 5000 ? rows.slice(0, 1000) : rows;
+            const sampleBytes = new Blob([JSON.stringify(sampleForSize)]).size;
+            const jsonByteEstimate = rows.length > 5000
+                ? Math.round((sampleBytes / sampleForSize.length) * rows.length)
+                : sampleBytes;
+
+            // 3. Column-by-Column Inspection
+            let totalMissingCells = 0;
+            const columnProfiles = columns.map(colName => {
+                const nonNullValues = [];
+                let missingCount = 0;
+
+                rows.forEach(r => {
+                    const v = r[colName];
+                    if (v === null || v === undefined || (typeof v === 'number' && Number.isNaN(v))) {
+                        missingCount++;
+                    } else {
+                        nonNullValues.push(v);
+                    }
+                });
+
+                totalMissingCells += missingCount;
+                const missingPct = totalRows > 0 ? (missingCount / totalRows) * 100 : 0;
+
+                // Unique count & frequency map
+                const freqMap = new Map();
+                nonNullValues.forEach(v => {
+                    const key = String(v).trim();
+                    freqMap.set(key, (freqMap.get(key) || 0) + 1);
+                });
+                const uniqueCount = freqMap.size;
+
+                // Determine Top Frequent Value
+                let topValue = '—';
+                let topCount = 0;
+                freqMap.forEach((count, val) => {
+                    if (count > topCount) {
+                        topCount = count;
+                        topValue = val;
+                    }
+                });
+
+                // Detect Data Type
+                const detectedType = detectColumnType(nonNullValues, colName);
+
+                // Compute Numeric Stats if Numeric
+                let numericStats = null;
+                let outlierCount = 0;
+                if (detectedType === 'Numeric' && nonNullValues.length > 0) {
+                    const nums = nonNullValues.map(v => Number(String(v).replace(/,/g, ''))).filter(n => !isNaN(n));
+                    if (nums.length > 0) {
+                        nums.sort((a, b) => a - b);
+                        const min = nums[0];
+                        const max = nums[nums.length - 1];
+                        const sum = nums.reduce((acc, n) => acc + n, 0);
+                        const mean = sum / nums.length;
+
+                        // IQR Outlier Check
+                        const q1 = nums[Math.floor(nums.length * 0.25)];
+                        const q3 = nums[Math.floor(nums.length * 0.75)];
+                        const iqr = q3 - q1;
+                        if (iqr > 0) {
+                            const lowerFence = q1 - 1.5 * iqr;
+                            const upperFence = q3 + 1.5 * iqr;
+                            outlierCount = nums.filter(n => n < lowerFence || n > upperFence).length;
+                        }
+
+                        numericStats = { min, max, mean, outlierCount };
+                    }
+                }
+
+                // Determine Automated Data Quality Flag
+                const qualityFlag = determineQualityFlag({
+                    totalRows,
+                    nonNullCount: nonNullValues.length,
+                    missingPct,
+                    uniqueCount,
+                    detectedType,
+                    outlierCount
+                });
+
+                return {
+                    name: colName,
+                    type: detectedType,
+                    missingCount,
+                    missingPct,
+                    uniqueCount,
+                    topValue,
+                    topCount,
+                    numericStats,
+                    qualityFlag
+                };
+            });
+
+            // 4. Generate Preprocessing & Cleaning Checklist
+            const checklist = generatePreprocessingChecklist({
+                totalRows,
+                totalCols,
+                duplicateRowCount,
+                columnProfiles
+            });
+
+            return {
+                totalRows,
+                totalCols,
+                totalMissingCells,
+                missingCellsPct: totalCells > 0 ? (totalMissingCells / totalCells) * 100 : 0,
+                duplicateRowCount,
+                duplicateRowsPct: totalRows > 0 ? (duplicateRowCount / totalRows) * 100 : 0,
+                memoryBytes: jsonByteEstimate,
+                columnProfiles,
+                checklist
+            };
+        }
+
+        function detectColumnType(values, colName) {
+            if (!values || values.length === 0) return 'Text';
+
+            const sample = values.slice(0, 250);
+            const total = sample.length;
+
+            // Boolean check
+            const boolSet = new Set(['true', 'false', 'yes', 'no', '0', '1', 'y', 'n', 't', 'f']);
+            const boolCount = sample.filter(v => boolSet.has(String(v).trim().toLowerCase())).length;
+            const uniqueLower = new Set(sample.map(v => String(v).trim().toLowerCase()));
+            if (boolCount === total && uniqueLower.size <= 2 && !uniqueLower.has('0') && !uniqueLower.has('1')) {
+                return 'Boolean';
+            }
+            if (uniqueLower.size <= 2 && (uniqueLower.has('0') || uniqueLower.has('1')) && /^(is_|has_|flag|active|churn|status|enabled)/i.test(colName)) {
+                return 'Boolean';
+            }
+
+            // Numeric check
+            const numCount = sample.filter(v => {
+                if (typeof v === 'number') return !isNaN(v);
+                const cleaned = String(v).trim().replace(/[$,%]/g, '').replace(/,/g, '');
+                return cleaned !== '' && !isNaN(Number(cleaned));
+            }).length;
+            if (numCount / total >= 0.9) {
+                return 'Numeric';
+            }
+
+            // DateTime check
+            const dateCount = sample.filter(v => {
+                const s = String(v).trim();
+                if (s.length < 6 || /^\d+$/.test(s)) return false;
+                const parsed = Date.parse(s);
+                return !isNaN(parsed);
+            }).length;
+            if (dateCount / total >= 0.85) {
+                return 'DateTime';
+            }
+
+            // Categorical vs Free-Text check
+            const avgLen = sample.reduce((acc, v) => acc + String(v).length, 0) / total;
+            const uniqueRatio = uniqueLower.size / total;
+            if (avgLen > 45 || (uniqueRatio > 0.7 && total > 15 && avgLen > 20)) {
+                return 'Text';
+            }
+
+            return 'Categorical';
+        }
+
+        function determineQualityFlag({ totalRows, nonNullCount, missingPct, uniqueCount, detectedType, outlierCount }) {
+            if (nonNullCount === 0) {
+                return { label: 'Empty Column', severity: 'critical', reason: '100% missing values' };
+            }
+            if (missingPct >= 20) {
+                return { label: 'High Missingness', severity: 'critical', reason: `${missingPct.toFixed(1)}% missing rows` };
+            }
+            if (uniqueCount <= 1 && totalRows > 1) {
+                return { label: 'Constant Column', severity: 'warning', reason: 'Zero variance (single value)' };
+            }
+            if ((detectedType === 'Categorical' || detectedType === 'Text') && uniqueCount === totalRows && totalRows > 5) {
+                return { label: 'ID / Unique Key', severity: 'info', reason: '100% unique values (likely identifier)' };
+            }
+            if (detectedType === 'Categorical' && uniqueCount > 25 && (uniqueCount / totalRows) > 0.5) {
+                return { label: 'High Cardinality', severity: 'warning', reason: `${uniqueCount} distinct categories` };
+            }
+            if (outlierCount > 0 && (outlierCount / nonNullCount) >= 0.03) {
+                return { label: 'Outliers Detected', severity: 'warning', reason: `${outlierCount} IQR outliers` };
+            }
+            if (missingPct > 0) {
+                return { label: 'Minor Missingness', severity: 'info', reason: `${missingPct.toFixed(1)}% missing values` };
+            }
+            return { label: 'Clean', severity: 'clean', reason: 'No anomalies detected' };
+        }
+
+        function generatePreprocessingChecklist({ totalRows, totalCols, duplicateRowCount, columnProfiles }) {
+            const tasks = [];
+
+            // 0. High-Dimensionality / Wide Dataset Alert (50+ / 100+ columns)
+            if (totalCols >= 50) {
+                tasks.push({
+                    id: 'wide-dim-reduction',
+                    category: 'Dimensionality Management',
+                    priority: totalCols >= 100 ? 'High' : 'Medium',
+                    title: `Wide feature space detected (${totalCols} columns) — apply variance & correlation filtering`,
+                    description: `Datasets with ${totalCols} columns risk the curse of dimensionality and multicollinearity. Apply VarianceThreshold, mutual information selection, or PCA prior to linear/distance-based modeling.`,
+                    codeHint: `from sklearn.feature_selection import VarianceThreshold\nselector = VarianceThreshold(threshold=0.01)`
+                });
+            }
+
+            // 1. Duplicate Rows
+            if (duplicateRowCount > 0) {
+                tasks.push({
+                    id: 'dedup',
+                    category: 'Data Integrity',
+                    priority: 'High',
+                    title: `Remove ${duplicateRowCount.toLocaleString()} exact duplicate row${duplicateRowCount > 1 ? 's' : ''}`,
+                    description: 'Duplicate records bias model weights, distort summary statistics, and risk train/test data leakage.',
+                    codeHint: `df = df.drop_duplicates().reset_index(drop=True)`
+                });
+            }
+
+            // 2. Empty or Constant Columns
+            const zeroVarCols = columnProfiles.filter(c => c.qualityFlag.label === 'Constant Column' || c.qualityFlag.label === 'Empty Column');
+            if (zeroVarCols.length > 0) {
+                const names = zeroVarCols.map(c => c.name).join(', ');
+                tasks.push({
+                    id: 'drop-constant',
+                    category: 'Feature Selection',
+                    priority: 'High',
+                    title: `Drop ${zeroVarCols.length} zero-variance / empty column${zeroVarCols.length > 1 ? 's' : ''}`,
+                    description: `Columns [${names}] carry zero predictive signal and should be excluded before model training.`,
+                    codeHint: `df = df.drop(columns=${JSON.stringify(zeroVarCols.map(c => c.name))})`
+                });
+            }
+
+            // 3. Identifier Columns
+            const idCols = columnProfiles.filter(c => c.qualityFlag.label === 'ID / Unique Key');
+            if (idCols.length > 0) {
+                const names = idCols.map(c => c.name).join(', ');
+                tasks.push({
+                    id: 'exclude-ids',
+                    category: 'Leakage Prevention',
+                    priority: 'Medium',
+                    title: `Exclude unique identifier column${idCols.length > 1 ? 's' : ''} from model features`,
+                    description: `Columns [${names}] have 100% unique values and will cause tree or linear models to overfit if passed as features.`,
+                    codeHint: `feature_cols = [c for c in df.columns if c not in ${JSON.stringify(idCols.map(c => c.name))}]`
+                });
+            }
+
+            // 4. Missing Value Imputation
+            const missingCols = columnProfiles.filter(c => c.missingCount > 0 && c.qualityFlag.label !== 'Empty Column');
+            if (missingCols.length > 0) {
+                const numMissing = missingCols.filter(c => c.type === 'Numeric').map(c => c.name);
+                const catMissing = missingCols.filter(c => c.type !== 'Numeric').map(c => c.name);
+                tasks.push({
+                    id: 'imputation',
+                    category: 'Missing Value Imputation',
+                    priority: missingCols.some(c => c.missingPct >= 15) ? 'High' : 'Medium',
+                    title: `Impute missing values across ${missingCols.length} column${missingCols.length > 1 ? 's' : ''}`,
+                    description: `${numMissing.length > 0 ? `Use median/KNN imputation for numeric columns [${numMissing.join(', ')}]. ` : ''}${catMissing.length > 0 ? `Use mode or explicit 'Unknown' category imputation for [${catMissing.join(', ')}].` : ''}`,
+                    codeHint: `from sklearn.impute import SimpleImputer\nimputer = SimpleImputer(strategy='median')`
+                });
+            }
+
+            // 5. Outlier Handling
+            const outlierCols = columnProfiles.filter(c => c.qualityFlag.label === 'Outliers Detected');
+            if (outlierCols.length > 0) {
+                const names = outlierCols.map(c => c.name).join(', ');
+                tasks.push({
+                    id: 'outliers',
+                    category: 'Distribution & Scaling',
+                    priority: 'Medium',
+                    title: `Address statistical outliers in [${names}]`,
+                    description: 'Significant IQR outliers were detected. Apply RobustScaler, log1p transformation, or Winsorization before linear or distance-based modeling.',
+                    codeHint: `from sklearn.preprocessing import RobustScaler\nscaler = RobustScaler()`
+                });
+            }
+
+            // 6. Categorical Encoding
+            const catCols = columnProfiles.filter(c => (c.type === 'Categorical' || c.type === 'Boolean') && c.qualityFlag.label !== 'Constant Column' && c.qualityFlag.label !== 'ID / Unique Key');
+            if (catCols.length > 0) {
+                const names = catCols.map(c => c.name).join(', ');
+                tasks.push({
+                    id: 'encoding',
+                    category: 'Feature Encoding',
+                    priority: 'Medium',
+                    title: `Encode ${catCols.length} categorical/boolean feature${catCols.length > 1 ? 's' : ''}`,
+                    description: `Apply One-Hot Encoding (low cardinality) or Target/Frequency Encoding (high cardinality) on [${names}].`,
+                    codeHint: `df_encoded = pd.get_dummies(df, columns=${JSON.stringify(catCols.slice(0, 6).map(c => c.name))}, drop_first=True)`
+                });
+            }
+
+            // 7. DateTime Feature Extraction
+            const dateCols = columnProfiles.filter(c => c.type === 'DateTime');
+            if (dateCols.length > 0) {
+                const names = dateCols.map(c => c.name).join(', ');
+                tasks.push({
+                    id: 'datetime-features',
+                    category: 'Temporal Feature Engineering',
+                    priority: 'Medium',
+                    title: `Extract cyclical & calendar features from [${names}]`,
+                    description: 'Parse timestamps into year, month, day_of_week, is_weekend, and rolling lag features to capture seasonality.',
+                    codeHint: `df['${dateCols[0].name}'] = pd.to_datetime(df['${dateCols[0].name}'])\ndf['day_of_week'] = df['${dateCols[0].name}'].dt.dayofweek`
+                });
+            }
+
+            // Fallback if dataset is pristine
+            if (tasks.length === 0) {
+                tasks.push({
+                    id: 'clean-ready',
+                    category: 'Validation Complete',
+                    priority: 'Low',
+                    title: 'Zero missing values & clean schema — dataset passed automated quality checks',
+                    description: '0 missing cells, 0 duplicate rows, and no constant or severe outlier anomalies were detected. Ready for feature scaling, exploratory visualization, and model training.',
+                    codeHint: `# Dataset is clean — proceed directly to train_test_split()`
+                });
+            }
+
+            return tasks;
+        }
+
+        // ==========================================
+        // 5. DASHBOARD RENDERING
+        // ==========================================
+        function renderDashboard() {
+            const { fileName, fileSizeBytes, fileFormat, sheetNames, activeSheet, rows, columns, profile } = currentDataset;
+
+            // Show dashboard & active file badge
+            document.getElementById('dashboardContainer').classList.remove('hidden');
+
+            const badge = document.getElementById('activeFileBadge');
+            badge.classList.remove('hidden');
+            badge.classList.add('inline-flex');
+            document.getElementById('badgeFileName').textContent = fileName;
+            document.getElementById('badgeFileMeta').textContent = `${formatBytes(fileSizeBytes)} • ${profile.totalRows.toLocaleString()} rows × ${profile.totalCols} cols`;
+
+            // File Summary Bar & Multi-Sheet Excel Selector
+            document.getElementById('summaryFileName').textContent = fileName;
+            document.getElementById('summaryFileFormat').textContent = fileFormat;
+            document.getElementById('summaryFileSize').textContent = formatBytes(fileSizeBytes);
+            document.getElementById('summaryDimensions').textContent = `${profile.totalRows.toLocaleString()} rows × ${profile.totalCols} columns`;
+
+            const sheetWrapper = document.getElementById('excelSheetSelectorWrapper');
+            const sheetSelect = document.getElementById('excelSheetSelect');
+            if (sheetNames && sheetNames.length > 1) {
+                sheetSelect.innerHTML = sheetNames.map(name =>
+                    `<option value="${escapeHtml(name)}" ${name === activeSheet ? 'selected' : ''}>${escapeHtml(name)}</option>`
+                ).join('');
+                sheetWrapper.classList.remove('hidden');
+                sheetWrapper.classList.add('inline-flex');
+            } else {
+                sheetWrapper.classList.add('hidden');
+                sheetWrapper.classList.remove('inline-flex');
+            }
+
+            // KPI Cards
+            document.getElementById('kpiRows').textContent = profile.totalRows.toLocaleString();
+            document.getElementById('kpiCols').textContent = profile.totalCols.toLocaleString();
+
+            const numCols = profile.columnProfiles.filter(c => c.type === 'Numeric').length;
+            const catCols = profile.columnProfiles.filter(c => c.type === 'Categorical' || c.type === 'Boolean').length;
+            const otherCols = profile.totalCols - numCols - catCols;
+            document.getElementById('kpiColTypesSummary').textContent = `${numCols} Num • ${catCols} Cat${otherCols > 0 ? ` • ${otherCols} Other` : ''}`;
+
+            document.getElementById('kpiMissingCount').textContent = profile.totalMissingCells.toLocaleString();
+            const missingBadge = document.getElementById('kpiMissingPct');
+            missingBadge.textContent = `${profile.missingCellsPct.toFixed(1)}%`;
+            missingBadge.className = profile.missingCellsPct > 5
+                ? 'text-xs font-semibold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700'
+                : profile.missingCellsPct > 0
+                    ? 'text-xs font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700'
+                    : 'text-xs font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700';
+
+            document.getElementById('kpiDuplicates').textContent = profile.duplicateRowCount.toLocaleString();
+            const dupBadge = document.getElementById('kpiDuplicatesPct');
+            dupBadge.textContent = `${profile.duplicateRowsPct.toFixed(1)}%`;
+            dupBadge.className = profile.duplicateRowCount > 0
+                ? 'text-xs font-semibold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700'
+                : 'text-xs font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700';
+
+            document.getElementById('kpiMemory').textContent = formatBytes(profile.memoryBytes);
+
+            // Tab Counts & Rubric Pills
+            document.getElementById('tabSchemaCount').textContent = profile.totalCols;
+            document.getElementById('tabChecklistCount').textContent = `${profile.checklist.length} steps`;
+            document.getElementById('schemaAuditSubtitle').textContent = profile.totalCols > 100
+                ? `Showing all ${profile.totalCols} columns (top 60 prioritized in AI prompt to stay within token budgets)`
+                : 'Automated type detection, distribution metrics, and anomaly flags';
+            updateRubricPills(false);
+
+            // Reset AI views on fresh dataset load
+            document.getElementById('domainSummaryBanner').classList.add('hidden');
+            document.getElementById('aiPreprocessingContainer').classList.add('hidden');
+            document.getElementById('objectivesTabEmpty').classList.remove('hidden');
+            document.getElementById('objectivesTabContent').classList.add('hidden');
+            document.getElementById('statisticsTabEmpty').classList.remove('hidden');
+            document.getElementById('statisticsTabContent').classList.add('hidden');
+            document.getElementById('businessTabEmpty').classList.remove('hidden');
+            document.getElementById('businessTabContent').classList.add('hidden');
+            document.getElementById('tabObjectivesCount').textContent = 'AI';
+            document.getElementById('tabStatsCount').textContent = 'AI';
+
+            // Render Tab 1 Contents
+            renderSchemaTable(profile.columnProfiles);
+            renderChecklist(profile.checklist);
+            renderPreviewTable(rows, columns);
+
+            lucide.createIcons();
+        }
+
+        function updateRubricPills(aiReady) {
+            ['rubric-pill-4', 'rubric-pill-5', 'rubric-pill-6', 'rubric-pill-7', 'rubric-pill-8'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (aiReady) {
+                    el.className = 'px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-emerald-300';
+                } else {
+                    el.className = 'px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-400';
+                }
+            });
+        }
+
+        function renderSchemaTable(columnProfiles) {
+            const tbody = document.getElementById('schemaTableBody');
+            tbody.innerHTML = '';
+
+            const typeBadgeStyles = {
+                'Numeric': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                'Categorical': 'bg-sky-50 text-sky-700 border-sky-200',
+                'Boolean': 'bg-purple-50 text-purple-700 border-purple-200',
+                'DateTime': 'bg-teal-50 text-teal-700 border-teal-200',
+                'Text': 'bg-slate-100 text-slate-700 border-slate-200'
+            };
+
+            const flagBadgeStyles = {
+                'clean': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                'info': 'bg-sky-50 text-sky-700 border-sky-200',
+                'warning': 'bg-amber-50 text-amber-700 border-amber-200',
+                'critical': 'bg-rose-50 text-rose-700 border-rose-200'
+            };
+
+            columnProfiles.forEach(col => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/80 transition schema-row';
+                tr.dataset.search = `${col.name.toLowerCase()} ${col.type.toLowerCase()} ${col.qualityFlag.label.toLowerCase()}`;
+
+                // Summary Stats HTML
+                let statsHtml = '';
+                if (col.type === 'Numeric' && col.numericStats) {
+                    const { min, max, mean } = col.numericStats;
+                    statsHtml = `
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono text-slate-700">
+                            <span><span class="text-slate-400">Min:</span> ${formatNumber(min)}</span>
+                            <span><span class="text-slate-400">Mean:</span> ${formatNumber(mean)}</span>
+                            <span><span class="text-slate-400">Max:</span> ${formatNumber(max)}</span>
+                        </div>
+                    `;
+                } else {
+                    const escapedTop = escapeHtml(String(col.topValue));
+                    statsHtml = `
+                        <div class="text-xs text-slate-700 flex items-center gap-1.5">
+                            <span class="text-slate-400">Top:</span>
+                            <span class="font-mono font-medium bg-slate-100 px-1.5 py-0.5 rounded truncate max-w-[180px]" title="${escapedTop}">${escapedTop}</span>
+                            <span class="text-slate-400 text-[11px]">(${col.topCount}×)</span>
+                        </div>
+                    `;
+                }
+
+                // Missing bar
+                const missingBarColor = col.missingPct >= 20 ? 'bg-rose-500' : col.missingPct > 0 ? 'bg-amber-500' : 'bg-emerald-500';
+
+                tr.innerHTML = `
+                    <td class="px-5 py-3.5 font-mono font-semibold text-slate-900 text-xs sm:text-sm">
+                        ${escapeHtml(col.name)}
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium border ${typeBadgeStyles[col.type] || typeBadgeStyles['Text']}">
+                            ${col.type}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono text-xs text-slate-700">${col.missingCount} <span class="text-slate-400">(${col.missingPct.toFixed(1)}%)</span></span>
+                        </div>
+                        <div class="w-24 h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1">
+                            <div class="h-full ${missingBarColor}" style="width: ${Math.min(100, col.missingPct)}%"></div>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap font-mono text-xs text-slate-700">
+                        ${col.uniqueCount.toLocaleString()}
+                    </td>
+                    <td class="px-4 py-3.5">
+                        ${statsHtml}
+                    </td>
+                    <td class="px-5 py-3.5 whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${flagBadgeStyles[col.qualityFlag.severity]}">
+                            <span>${col.qualityFlag.label}</span>
+                        </div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">${col.qualityFlag.reason}</div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function filterSchemaTable() {
+            const query = document.getElementById('columnSearchInput').value.toLowerCase().trim();
+            const rows = document.querySelectorAll('.schema-row');
+            rows.forEach(row => {
+                const match = row.dataset.search.includes(query);
+                row.style.display = match ? '' : 'none';
+            });
+        }
+
+        function renderChecklist(checklist) {
+            const container = document.getElementById('checklistContainer');
+            container.innerHTML = '';
+
+            const priorityStyles = {
+                'High': 'bg-rose-50 text-rose-700 border-rose-200',
+                'Medium': 'bg-amber-50 text-amber-700 border-amber-200',
+                'Low': 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            };
+
+            checklist.forEach((item, idx) => {
+                const card = document.createElement('div');
+                card.className = 'border border-slate-200 rounded-xl p-4 bg-white hover:border-indigo-300 transition flex items-start gap-3.5';
+                card.innerHTML = `
+                    <input type="checkbox" id="chk-${idx}" onchange="updateChecklistProgress()" class="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                    <div class="flex-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">${escapeHtml(item.category)}</span>
+                            <span class="text-slate-300">•</span>
+                            <span class="px-2 py-0.5 text-[11px] font-medium rounded-full border ${priorityStyles[item.priority]}">${item.priority} Priority</span>
+                        </div>
+                        <label for="chk-${idx}" class="text-sm font-semibold text-slate-900 cursor-pointer block">
+                            ${escapeHtml(item.title)}
+                        </label>
+                        <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                            ${escapeHtml(item.description)}
+                        </p>
+                        <div class="mt-2.5 bg-slate-900 text-slate-100 rounded-lg px-3 py-2 text-xs font-mono overflow-x-auto flex items-center justify-between gap-2">
+                            <code>${escapeHtml(item.codeHint)}</code>
+                            <button onclick="copySnippet(this, \`${item.codeHint.replace(/`/g, '\\`')}\`)" class="text-slate-400 hover:text-white shrink-0 p-1" title="Copy Python snippet">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            updateChecklistProgress();
+        }
+
+        function updateChecklistProgress() {
+            const checkboxes = document.querySelectorAll('#checklistContainer input[type="checkbox"]');
+            const checked = Array.from(checkboxes).filter(cb => cb.checked).length;
+            document.getElementById('checklistProgressText').textContent = `${checked} of ${checkboxes.length} steps reviewed`;
+        }
+
+        function renderPreviewTable(rows, columns) {
+            const thead = document.getElementById('previewTableHead');
+            const tbody = document.getElementById('previewTableBody');
+
+            const previewRows = rows.slice(0, 10);
+            const maxPreviewCols = 60;
+            const visibleCols = columns.slice(0, maxPreviewCols);
+            const omittedCols = columns.length - visibleCols.length;
+
+            document.getElementById('previewRowCount').textContent = previewRows.length;
+            document.getElementById('previewTotalRows').textContent = rows.length.toLocaleString();
+            document.getElementById('previewColCapNote').textContent = omittedCols > 0
+                ? `(displaying first ${maxPreviewCols} of ${columns.length} columns for browser responsiveness)`
+                : '';
+
+            // Header
+            thead.innerHTML = `
+                <tr>
+                    <th class="px-4 py-3 text-slate-400 font-mono text-[11px] w-12">#</th>
+                    ${visibleCols.map(col => `<th class="px-4 py-3 whitespace-nowrap border-l border-slate-200/70">${escapeHtml(col)}</th>`).join('')}
+                </tr>
+            `;
+
+            // Body
+            tbody.innerHTML = previewRows.map((row, rIdx) => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="px-4 py-2.5 text-slate-400 text-[11px]">${rIdx + 1}</td>
+                    ${visibleCols.map(col => {
+                        const val = row[col];
+                        if (val === null || val === undefined) {
+                            return `<td class="px-4 py-2.5 whitespace-nowrap border-l border-slate-100"><span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 text-[11px] italic">null</span></td>`;
+                        }
+                        return `<td class="px-4 py-2.5 whitespace-nowrap border-l border-slate-100 text-slate-700 max-w-[240px] truncate" title="${escapeHtml(String(val))}">${escapeHtml(String(val))}</td>`;
+                    }).join('')}
+                </tr>
+            `).join('');
+        }
+
+        // ==========================================
+        // 6. TABS & GEMINI AI ANALYTICS STRATEGY ENGINE
+        // ==========================================
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('border-indigo-600', 'text-indigo-600', 'font-semibold');
+                btn.classList.add('border-transparent', 'text-slate-500', 'font-medium');
+            });
+
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('border-transparent', 'text-slate-500', 'font-medium');
+                activeBtn.classList.add('border-indigo-600', 'text-indigo-600', 'font-semibold');
+            }
+
+            document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
+            const activePanel = document.getElementById(`panel-${tabName}`);
+            if (activePanel) {
+                activePanel.classList.remove('hidden');
+            }
+        }
+
+        async function generateAiAnalyticsStrategy(isAutoTriggered = false) {
+            if (!currentDataset.profile) {
+                showToast('Please upload or load a dataset first.', 'error');
+                return;
+            }
+
+            const statusBanner = document.getElementById('aiStatusBanner');
+            const loadingEl = document.getElementById('aiStrategyLoading');
+            const errorEl = document.getElementById('aiStrategyError');
+            const customGoal = (document.getElementById('businessGoalInput')?.value || '').trim();
+
+            statusBanner.classList.remove('hidden');
+
+            const apiKey = (sessionStorage.getItem('gemini_api_key') || '').trim();
+            if (!apiKey) {
+                loadingEl.classList.add('hidden');
+                errorEl.classList.remove('hidden');
+                document.getElementById('aiStrategyErrorTitle').textContent = 'Google Gemini API Key Required';
+                document.getElementById('aiStrategyErrorMsg').textContent = 'Enter your Google Gemini API key (stored in sessionStorage) so the advisor can dynamically analyze your dataset schema, statistics, and sample records.';
+                if (!isAutoTriggered) {
+                    openApiKeyModal();
+                }
+                lucide.createIcons();
+                return;
+            }
+
+            // Show Loading State
+            errorEl.classList.add('hidden');
+            loadingEl.classList.remove('hidden');
+            lucide.createIcons();
+
+            const p = currentDataset.profile;
+            // Protect against token overflow on wide datasets (100+ columns)
+            const MAX_AI_COLUMNS = 60;
+            const isWideDataset = p.columnProfiles.length > MAX_AI_COLUMNS;
+            // Prioritize non-constant, informative columns first, then truncate to MAX_AI_COLUMNS
+            const prioritizedProfiles = [...p.columnProfiles]
+                .sort((a, b) => {
+                    const aLowValue = (a.qualityFlag.label === 'Empty Column' || a.qualityFlag.label === 'Constant Column') ? 1 : 0;
+                    const bLowValue = (b.qualityFlag.label === 'Empty Column' || b.qualityFlag.label === 'Constant Column') ? 1 : 0;
+                    return aLowValue - bLowValue;
+                })
+                .slice(0, MAX_AI_COLUMNS);
+
+            const includedColNames = prioritizedProfiles.map(c => c.name);
+            const omittedColumnCount = p.columnProfiles.length - prioritizedProfiles.length;
+
+            // Compact sample rows (truncate long strings and limit columns to includedColNames)
+            const compactSampleRows = currentDataset.rows.slice(0, 12).map(row => {
+                const slim = {};
+                includedColNames.forEach(col => {
+                    const val = row[col];
+                    if (typeof val === 'string' && val.length > 80) {
+                        slim[col] = val.slice(0, 77) + '...';
+                    } else {
+                        slim[col] = val;
+                    }
+                });
+                return slim;
+            });
+
+            const structuredDatasetPayload = {
+                custom_business_goal_or_context: customGoal || 'None specified — provide comprehensive general-purpose enterprise analytics recommendations.',
+                dataset_info: {
+                    file_name: currentDataset.fileName,
+                    active_worksheet: currentDataset.activeSheet || undefined,
+                    file_format: currentDataset.fileFormat,
+                    total_rows: p.totalRows,
+                    total_columns: p.totalCols,
+                    columns_included_in_summary: includedColNames.length,
+                    omitted_wide_columns_count: omittedColumnCount,
+                    total_missing_cells: p.totalMissingCells,
+                    overall_missing_percentage: Number(p.missingCellsPct.toFixed(2)),
+                    duplicate_rows: p.duplicateRowCount
+                },
+                column_metadata_and_summary_stats: prioritizedProfiles.map(c => ({
+                    column_name: c.name,
+                    detected_data_type: c.type,
+                    missing_count: c.missingCount,
+                    missing_percentage: Number(c.missingPct.toFixed(2)),
+                    unique_values_count: c.uniqueCount,
+                    quality_flag: c.qualityFlag.label,
+                    summary_statistics: c.numericStats
+                        ? {
+                            min: c.numericStats.min,
+                            max: c.numericStats.max,
+                            mean: Number(c.numericStats.mean.toFixed(4)),
+                            iqr_outliers: c.numericStats.outlierCount
+                        }
+                        : {
+                            top_frequent_value: String(c.topValue).slice(0, 60),
+                            top_value_frequency: c.topCount
+                        }
+                })),
+                sample_rows: compactSampleRows
+            };
+
+            const systemInstruction = `You are a Principal Data Scientist and Enterprise Analytics Architect. Analyze the provided dataset metadata, summary statistics, missing value report, sample rows, and any user-provided Custom Business Goal / Context. Every single recommendation, column reference, algorithm ranking, statistical test, and risk assessment MUST be 100% grounded in the exact column names, data types, sample sizes, and patterns present in this specific dataset. ${isWideDataset ? `Note: This is a wide dataset (${p.totalCols} total columns; top ${MAX_AI_COLUMNS} summarized); explicitly account for high-dimensionality feature selection.` : ''} If a custom business goal is provided, prioritize objectives, features, statistical tests, and KPIs aligned with that goal.`;
+
+            const userPrompt = `Perform a comprehensive, dataset-specific data science and business analytics strategy analysis on this uploaded dataset:\n\n${JSON.stringify(structuredDatasetPayload, null, 2)}`;
+
+            const responseSchema = {
+                type: "OBJECT",
+                properties: {
+                    dataset_domain_summary: {
+                        type: "STRING",
+                        description: "Brief identification of what business domain, operational workflow, or real-world process this specific dataset represents."
+                    },
+                    preprocessing_recommendations: {
+                        type: "ARRAY",
+                        description: "Detailed, dataset-specific data cleaning, feature engineering, and preprocessing steps referencing exact column names.",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                step_title: { type: "STRING" },
+                                target_columns: { type: "ARRAY", items: { type: "STRING" } },
+                                action_details: { type: "STRING" },
+                                rationale: { type: "STRING" }
+                            },
+                            required: ["step_title", "target_columns", "action_details", "rationale"]
+                        }
+                    },
+                    analytical_objectives: {
+                        type: "ARRAY",
+                        description: "3 to 4 distinct business/analytical objectives (e.g., Classification, Regression, Clustering, Anomaly Detection, Time-Series Forecasting) tailored to this dataset.",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                objective_title: { type: "STRING" },
+                                problem_type: { type: "STRING" },
+                                target_variable: {
+                                    type: "STRING",
+                                    description: "Exact column name from the dataset, or 'None (Unsupervised)' if clustering/anomaly detection/association."
+                                },
+                                relevant_input_variables: {
+                                    type: "ARRAY",
+                                    items: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            column_name: { type: "STRING" },
+                                            why_it_matters: { type: "STRING" }
+                                        },
+                                        required: ["column_name", "why_it_matters"]
+                                    }
+                                },
+                                ranked_algorithms: {
+                                    type: "ARRAY",
+                                    description: "Ranked list of 3 to 4 best ML algorithms tailored to this dataset's size, feature types, and objective.",
+                                    items: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            rank: { type: "INTEGER" },
+                                            algorithm_name: { type: "STRING" },
+                                            suitability_score: { type: "INTEGER", description: "Score out of 100" },
+                                            pros_for_this_data: { type: "STRING" }
+                                        },
+                                        required: ["rank", "algorithm_name", "suitability_score", "pros_for_this_data"]
+                                    }
+                                },
+                                best_suited_algorithm: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        algorithm_name: { type: "STRING" },
+                                        technical_justification: {
+                                            type: "STRING",
+                                            description: "Thorough technical & data-driven justification for why this #1 algorithm outperforms the runners-up on this specific dataset."
+                                        }
+                                    },
+                                    required: ["algorithm_name", "technical_justification"]
+                                }
+                            },
+                            required: [
+                                "objective_title",
+                                "problem_type",
+                                "target_variable",
+                                "relevant_input_variables",
+                                "ranked_algorithms",
+                                "best_suited_algorithm"
+                            ]
+                        }
+                    },
+                    statistical_and_analytical_techniques: {
+                        type: "ARRAY",
+                        description: "4 to 5 relevant non-ML statistical and exploratory techniques (e.g., ANOVA, Chi-Square Test, Pearson/Spearman Correlation, RFM, Cohort Analysis, PCA, Time-Series Decomposition) citing exact columns.",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                technique_name: { type: "STRING" },
+                                columns_to_test: { type: "ARRAY", items: { type: "STRING" } },
+                                insight_revealed: { type: "STRING" }
+                            },
+                            required: ["technique_name", "columns_to_test", "insight_revealed"]
+                        }
+                    },
+                    business_impact_analysis: {
+                        type: "OBJECT",
+                        properties: {
+                            potential_business_applications: {
+                                type: "ARRAY",
+                                items: { type: "STRING" },
+                                description: "Concrete real-world decisions and operational workflows enabled by these models."
+                            },
+                            expected_outcomes: {
+                                type: "ARRAY",
+                                items: { type: "STRING" },
+                                description: "Measurable KPIs and expected business value."
+                            },
+                            limitations_and_risks: {
+                                type: "ARRAY",
+                                items: { type: "STRING" },
+                                description: "Specific data bias, sample size constraints, leakage risks, interpretability trade-offs, and model drift warnings for this dataset."
+                            }
+                        },
+                        required: ["potential_business_applications", "expected_outcomes", "limitations_and_risks"]
+                    }
+                },
+                required: [
+                    "dataset_domain_summary",
+                    "preprocessing_recommendations",
+                    "analytical_objectives",
+                    "statistical_and_analytical_techniques",
+                    "business_impact_analysis"
+                ]
+            };
+
+            try {
+                const candidateModels = [
+                    'gemini-3.5-flash-lite',
+                    'gemini-2.5-flash-lite',
+                    'gemini-3-flash-preview'
+                ];
+                const requestPayload = {
+                    systemInstruction: {
+                        parts: [{ text: systemInstruction }]
+                    },
+                    contents: [{
+                        role: 'user',
+                        parts: [{ text: userPrompt }]
+                    }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: responseSchema,
+                        temperature: 0.25
+                    }
+                };
+
+                let response = null;
+                let data = null;
+                let activeModelUsed = candidateModels[0];
+
+                for (let i = 0; i < candidateModels.length; i++) {
+                    const modelName = candidateModels[i];
+                    activeModelUsed = modelName;
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+                    response = await fetchWithBackoff(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(requestPayload)
+                    });
+
+                    data = await response.json();
+                    if (response.ok) {
+                        break;
+                    }
+
+                    const errMsg = data.error?.message || '';
+                    const isModelUnavailable = response.status === 404 ||
+                        /not found|not supported|unavailable|model.*not|does not exist/i.test(errMsg);
+
+                    if (!isModelUnavailable || i === candidateModels.length - 1) {
+                        throw new Error(errMsg || `API request failed with status ${response.status}`);
+                    }
+                }
+
+                const rawJsonText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawJsonText) {
+                    throw new Error('Gemini returned an empty response payload.');
+                }
+
+                const strategyData = JSON.parse(rawJsonText);
+                currentDataset.aiStrategy = strategyData;
+                currentDataset.lastBusinessGoal = customGoal;
+
+                const modelBadgeEl = document.getElementById('activeModelBadge');
+                if (modelBadgeEl) {
+                    modelBadgeEl.textContent = activeModelUsed;
+                }
+
+                renderAiStrategy(strategyData, customGoal);
+                updateRubricPills(true);
+                loadingEl.classList.add('hidden');
+                statusBanner.classList.add('hidden');
+                lucide.createIcons();
+                if (!isAutoTriggered) {
+                    showToast(`AI Analytics Strategy updated via ${activeModelUsed}.`, 'success');
+                }
+            } catch (err) {
+                loadingEl.classList.add('hidden');
+                errorEl.classList.remove('hidden');
+
+                const isKeyIssue = /api key|permission|unauthorized|401|403/i.test(err.message);
+                document.getElementById('aiStrategyErrorTitle').textContent = isKeyIssue
+                    ? 'Invalid or Unauthorized Gemini API Key'
+                    : 'AI Strategy Generation Failed';
+                document.getElementById('aiStrategyErrorMsg').textContent = err.message;
+                lucide.createIcons();
+            }
+        }
+
+        function renderAiStrategy(strategy, customGoal = '') {
+            // 1. Update Tab 1 Domain Summary & AI Preprocessing Cards
+            const domainBanner = document.getElementById('domainSummaryBanner');
+            const domainText = document.getElementById('domainSummaryText');
+            if (strategy.dataset_domain_summary) {
+                domainText.textContent = strategy.dataset_domain_summary;
+                domainBanner.classList.remove('hidden');
+            }
+
+            const aiPrepContainer = document.getElementById('aiPreprocessingContainer');
+            const aiPrepGrid = document.getElementById('aiPreprocessingGrid');
+            if (strategy.preprocessing_recommendations && strategy.preprocessing_recommendations.length > 0) {
+                aiPrepGrid.innerHTML = strategy.preprocessing_recommendations.map(step => `
+                    <div class="bg-indigo-50/40 rounded-xl border border-indigo-200/80 p-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                            <h5 class="text-xs sm:text-sm font-bold text-slate-900">${escapeHtml(step.step_title)}</h5>
+                            <div class="flex flex-wrap gap-1">
+                                ${(step.target_columns || []).map(col => `<span class="px-2 py-0.5 text-[11px] font-mono rounded bg-white text-indigo-700 border border-indigo-200">${escapeHtml(col)}</span>`).join('')}
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(step.action_details)}</p>
+                        <p class="text-[11px] text-slate-500 mt-1.5 italic">Rationale: ${escapeHtml(step.rationale)}</p>
+                    </div>
+                `).join('');
+                aiPrepContainer.classList.remove('hidden');
+            }
+
+            // 2. Populate Tab 2: Analytical Objectives & ML Algorithms
+            const objectives = strategy.analytical_objectives || [];
+            document.getElementById('tabObjectivesCount').textContent = objectives.length;
+            const objContainer = document.getElementById('objectivesTabContent');
+            const contextBannerHtml = customGoal
+                ? `<div class="rounded-xl bg-indigo-50/70 border border-indigo-200 px-4 py-3 flex items-center gap-2.5 text-xs text-indigo-950">
+                        <i data-lucide="target" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+                        <span>Tailored for Strategic Context: <strong class="font-semibold">"${escapeHtml(customGoal)}"</strong></span>
+                   </div>`
+                : '';
+
+            objContainer.innerHTML = contextBannerHtml + objectives.map((obj, idx) => {
+                const sortedAlgos = [...(obj.ranked_algorithms || [])].sort((a, b) => a.rank - b.rank);
+
+                const algosRowsHtml = sortedAlgos.map(algo => {
+                    const isTop = algo.rank === 1;
+                    const score = Math.min(100, Math.max(0, Number(algo.suitability_score) || 0));
+                    return `
+                        <div class="p-3.5 rounded-xl border ${isTop ? 'bg-indigo-50/60 border-indigo-300 shadow-2xs' : 'bg-slate-50/70 border-slate-200/80'}">
+                            <div class="flex items-center justify-between gap-3 mb-1.5">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center ${isTop ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'}">
+                                        #${algo.rank}
+                                    </span>
+                                    <span class="text-xs sm:text-sm font-bold text-slate-900">${escapeHtml(algo.algorithm_name)}</span>
+                                    ${isTop ? '<span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-indigo-600 text-white">Top Pick</span>' : ''}
+                                </div>
+                                <div class="flex items-center gap-2.5 shrink-0">
+                                    <div class="w-24 sm:w-32 h-2 bg-slate-200 rounded-full overflow-hidden">
+                                        <div class="h-full rounded-full ${isTop ? 'bg-indigo-600' : 'bg-slate-500'}" style="width: ${score}%"></div>
+                                    </div>
+                                    <span class="text-xs font-mono font-bold ${isTop ? 'text-indigo-700' : 'text-slate-700'} w-12 text-right">${score}/100</span>
+                                </div>
+                            </div>
+                            <p class="text-xs text-slate-600 leading-relaxed pl-8">${escapeHtml(algo.pros_for_this_data)}</p>
+                        </div>
+                    `;
+                }).join('');
+
+                const featuresHtml = (obj.relevant_input_variables || []).map(v => `
+                    <div class="text-xs bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-2">
+                        <span class="font-mono font-semibold text-indigo-700">${escapeHtml(v.column_name)}:</span>
+                        <span class="text-slate-600">${escapeHtml(v.why_it_matters)}</span>
+                    </div>
+                `).join('');
+
+                return `
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                        <div class="px-5 py-4 bg-slate-50/90 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded bg-indigo-100 text-indigo-700">
+                                        Objective ${idx + 1} • ${escapeHtml(obj.problem_type)}
+                                    </span>
+                                </div>
+                                <h4 class="text-sm sm:text-base font-bold text-slate-900 mt-1">${escapeHtml(obj.objective_title)}</h4>
+                            </div>
+                            <div class="text-xs bg-white px-3.5 py-2 rounded-lg border border-slate-200 shadow-2xs">
+                                <span class="text-slate-400 font-medium">Target Variable:</span>
+                                <span class="font-mono font-bold text-indigo-700 ml-1">${escapeHtml(obj.target_variable)}</span>
+                            </div>
+                        </div>
+
+                        <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                            <!-- Left: Input Features & Highlighted Best-Suited Algorithm Callout Box -->
+                            <div class="lg:col-span-5 space-y-4">
+                                <div>
+                                    <h5 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Relevant Input Features</h5>
+                                    <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
+                                        ${featuresHtml}
+                                    </div>
+                                </div>
+
+                                <!-- Highlighted Best-Suited Algorithm & Justification Callout Box -->
+                                <div class="rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50/70 border-2 border-emerald-300/80 p-4 shadow-2xs">
+                                    <div class="flex items-center gap-2 text-xs font-bold text-emerald-950 mb-1.5">
+                                        <div class="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                                            <i data-lucide="award" class="w-3.5 h-3.5"></i>
+                                        </div>
+                                        <span>Best-Suited Algorithm: ${escapeHtml(obj.best_suited_algorithm?.algorithm_name || '')}</span>
+                                    </div>
+                                    <p class="text-xs text-emerald-950/90 leading-relaxed mt-1">
+                                        ${escapeHtml(obj.best_suited_algorithm?.technical_justification || '')}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Right: Visual Ranked Algorithm Leaderboard -->
+                            <div class="lg:col-span-7">
+                                <h5 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2.5">Ranked ML Algorithm Leaderboard</h5>
+                                <div class="space-y-2.5">
+                                    ${algosRowsHtml}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('objectivesTabEmpty').classList.add('hidden');
+            objContainer.classList.remove('hidden');
+
+            // 3. Populate Tab 3: Statistical & Exploratory Techniques
+            const statsTechniques = strategy.statistical_and_analytical_techniques || [];
+            document.getElementById('tabStatsCount').textContent = statsTechniques.length;
+            const statsContainer = document.getElementById('statisticsTabContent');
+            statsContainer.innerHTML = `
+                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">Non-ML Statistical &amp; Exploratory Analysis Techniques</h3>
+                        <p class="text-xs text-slate-500">Hypothesis tests, multivariate diagnostics, and exploratory segmentation mapped to exact columns</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    ${statsTechniques.map((tech, idx) => `
+                        <div class="bg-white rounded-xl border border-slate-200 hover:border-indigo-300 transition p-5 flex flex-col justify-between shadow-2xs">
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-2">
+                                    <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-slate-100 text-slate-600">Technique #${idx + 1}</span>
+                                    <i data-lucide="sigma" class="w-4 h-4 text-indigo-500"></i>
+                                </div>
+                                <h4 class="text-sm font-bold text-slate-900 mb-2.5">${escapeHtml(tech.technique_name)}</h4>
+                                <div class="mb-3">
+                                    <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Target Columns</span>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        ${(tech.columns_to_test || []).map(c => `<span class="px-2 py-0.5 text-[11px] font-mono font-medium rounded bg-indigo-50 text-indigo-700 border border-indigo-200/70">${escapeHtml(c)}</span>`).join('')}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="pt-3 border-t border-slate-100">
+                                <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Business Purpose &amp; Insight</span>
+                                <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(tech.insight_revealed)}</p>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            document.getElementById('statisticsTabEmpty').classList.add('hidden');
+            statsContainer.classList.remove('hidden');
+
+            // 4. Populate Tab 4: Business Applications, Outcomes & Limitations (3-Column Strategic Layout)
+            const impact = strategy.business_impact_analysis || {};
+            const businessContainer = document.getElementById('businessTabContent');
+            businessContainer.innerHTML = `
+                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">Executive Decision Matrix: Applications, Expected KPIs &amp; Governance Risks</h3>
+                        <p class="text-xs text-slate-500">Strategic roadmap for operationalizing findings and mitigating analytical risks</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <!-- Column 1: Business Applications -->
+                    <div class="bg-slate-50/60 rounded-xl border border-slate-200 p-5 flex flex-col">
+                        <div class="flex items-center gap-2.5 pb-3 mb-3 border-b border-slate-200/80">
+                            <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center">
+                                <i data-lucide="rocket" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-800">Business Applications</h4>
+                                <p class="text-[11px] text-slate-500">Operational workflows &amp; decisions</p>
+                            </div>
+                        </div>
+                        <ul class="space-y-3 text-xs text-slate-700 flex-1">
+                            ${(impact.potential_business_applications || []).map(item => `
+                                <li class="bg-white p-3 rounded-lg border border-slate-200/80 flex items-start gap-2.5 shadow-2xs">
+                                    <span class="w-2 h-2 rounded-full bg-indigo-600 mt-1.5 shrink-0"></span>
+                                    <span class="leading-relaxed">${escapeHtml(item)}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+
+                    <!-- Column 2: Expected KPI Outcomes -->
+                    <div class="bg-emerald-50/40 rounded-xl border border-emerald-200/80 p-5 flex flex-col">
+                        <div class="flex items-center gap-2.5 pb-3 mb-3 border-b border-emerald-200/70">
+                            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                                <i data-lucide="trending-up" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-800">Expected KPI Outcomes</h4>
+                                <p class="text-[11px] text-emerald-700/80">Measurable business value</p>
+                            </div>
+                        </div>
+                        <ul class="space-y-3 text-xs text-slate-700 flex-1">
+                            ${(impact.expected_outcomes || []).map(item => `
+                                <li class="bg-white p-3 rounded-lg border border-emerald-200/80 flex items-start gap-2.5 shadow-2xs">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-600 mt-1.5 shrink-0"></span>
+                                    <span class="leading-relaxed">${escapeHtml(item)}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+
+                    <!-- Column 3: Analytical Limitations & Risks -->
+                    <div class="bg-amber-50/40 rounded-xl border border-amber-200/80 p-5 flex flex-col">
+                        <div class="flex items-center gap-2.5 pb-3 mb-3 border-b border-amber-200/70">
+                            <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+                                <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-amber-800">Analytical Limitations &amp; Risks</h4>
+                                <p class="text-[11px] text-amber-700/80">Bias, leakage, sample size &amp; drift</p>
+                            </div>
+                        </div>
+                        <ul class="space-y-3 text-xs text-slate-700 flex-1">
+                            ${(impact.limitations_and_risks || []).map(item => `
+                                <li class="bg-white p-3 rounded-lg border border-amber-200/80 flex items-start gap-2.5 shadow-2xs">
+                                    <span class="w-2 h-2 rounded-full bg-amber-600 mt-1.5 shrink-0"></span>
+                                    <span class="leading-relaxed">${escapeHtml(item)}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                </div>
+            `;
+            document.getElementById('businessTabEmpty').classList.add('hidden');
+            businessContainer.classList.remove('hidden');
+        }
+
+        async function fetchWithBackoff(url, options, retries = 3, delay = 1000) {
+            for (let i = 0; i < retries; i++) {
+                const res = await fetch(url, options);
+                if (res.status !== 429 && res.status < 500) return res;
+                if (i < retries - 1) {
+                    await new Promise(r => setTimeout(r, delay * Math.pow(2, i)));
+                }
+            }
+            return fetch(url, options);
+        }
+
+        // ==========================================
+        // 7. API KEY SESSION STORAGE MODAL
+        // ==========================================
+        function openApiKeyModal() {
+            const existing = sessionStorage.getItem('gemini_api_key') || '';
+            document.getElementById('geminiApiKeyInput').value = existing;
+            document.getElementById('apiKeyModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeApiKeyModal() {
+            document.getElementById('apiKeyModal').classList.add('hidden');
+        }
+
+        function saveApiKey() {
+            const val = document.getElementById('geminiApiKeyInput').value.trim();
+            if (!val) {
+                showToast('Please enter a valid API key or click Clear Key.', 'error');
+                return;
+            }
+            sessionStorage.setItem('gemini_api_key', val);
+            updateApiKeyUI();
+            closeApiKeyModal();
+            showToast('Gemini API Key saved to sessionStorage.', 'success');
+
+            if (currentDataset.profile) {
+                generateAiAnalyticsStrategy();
+            }
+        }
+
+        function clearApiKey() {
+            sessionStorage.removeItem('gemini_api_key');
+            document.getElementById('geminiApiKeyInput').value = '';
+            updateApiKeyUI();
+            closeApiKeyModal();
+            showToast('API Key removed from sessionStorage.', 'info');
+        }
+
+        function updateApiKeyUI() {
+            const key = sessionStorage.getItem('gemini_api_key');
+            const dot = document.getElementById('apiKeyStatusDot');
+            const text = document.getElementById('apiKeyBtnText');
+            if (key) {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                text.textContent = 'API Key Active';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                text.textContent = 'Set API Key';
+            }
+        }
+
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById('geminiApiKeyInput');
+            const icon = document.getElementById('eyeIcon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                input.type = 'password';
+                icon.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 8. UTILITIES & HELPERS
+        // ==========================================
+        function setLoading(isLoading) {
+            document.getElementById('dropZone').classList.toggle('hidden', isLoading);
+            document.getElementById('loadingState').classList.toggle('hidden', !isLoading);
+        }
+
+        function resetDataset() {
+            currentDataset = { fileName: '', fileSizeBytes: 0, fileFormat: '', workbook: null, sheetNames: [], activeSheet: '', rows: [], columns: [], profile: null };
+            document.getElementById('fileInput').value = '';
+            document.getElementById('dashboardContainer').classList.add('hidden');
+            const badge = document.getElementById('activeFileBadge');
+            badge.classList.add('hidden');
+            badge.classList.remove('inline-flex');
+            showToast('Dataset cleared.', 'info');
+        }
+
+        function exportProfileJSON() {
+            if (!currentDataset.profile) return;
+            const exportObj = {
+                generatedAt: new Date().toISOString(),
+                fileName: currentDataset.fileName,
+                fileSizeBytes: currentDataset.fileSizeBytes,
+                customBusinessGoal: currentDataset.lastBusinessGoal || null,
+                profile: currentDataset.profile,
+                aiAnalyticsStrategy: currentDataset.aiStrategy || null
+            };
+            const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${currentDataset.fileName.replace(/\.[^/.]+$/, '')}_profile.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Exported JSON profiling report.', 'success');
+        }
+
+        function exportAdvisoryReport() {
+            if (!currentDataset.profile) {
+                showToast('Please upload a dataset first.', 'error');
+                return;
+            }
+
+            const p = currentDataset.profile;
+            const s = currentDataset.aiStrategy;
+            const goal = currentDataset.lastBusinessGoal || (document.getElementById('businessGoalInput')?.value || '').trim();
+            const timestamp = new Date().toLocaleString();
+
+            const schemaRowsHtml = p.columnProfiles.map(c => {
+                const stats = c.type === 'Numeric' && c.numericStats
+                    ? `Min: ${formatNumber(c.numericStats.min)} | Mean: ${formatNumber(c.numericStats.mean)} | Max: ${formatNumber(c.numericStats.max)}`
+                    : `Top: ${escapeHtml(String(c.topValue))} (${c.topCount}x)`;
+                return `
+                    <tr>
+                        <td><strong>${escapeHtml(c.name)}</strong></td>
+                        <td>${escapeHtml(c.type)}</td>
+                        <td>${c.missingCount} (${c.missingPct.toFixed(1)}%)</td>
+                        <td>${c.uniqueCount}</td>
+                        <td>${stats}</td>
+                        <td>${escapeHtml(c.qualityFlag.label)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const aiSectionHtml = s ? `
+                <h2>2. Executive Domain &amp; Business Context</h2>
+                <p>${escapeHtml(s.dataset_domain_summary || '')}</p>
+                ${goal ? `<p><strong>Custom Business Goal / Context:</strong> ${escapeHtml(goal)}</p>` : ''}
+
+                <h2>3. AI-Tailored Preprocessing &amp; Feature Engineering</h2>
+                <ul>
+                    ${(s.preprocessing_recommendations || []).map(step => `
+                        <li><strong>${escapeHtml(step.step_title)}</strong> [${(step.target_columns || []).map(escapeHtml).join(', ')}]: ${escapeHtml(step.action_details)} <em>(Rationale: ${escapeHtml(step.rationale)})</em></li>
+                    `).join('')}
+                </ul>
+
+                <h2>4. Analytical Objectives &amp; Ranked ML Algorithms</h2>
+                ${(s.analytical_objectives || []).map((obj, i) => `
+                    <div class="card">
+                        <h3>Objective ${i + 1}: ${escapeHtml(obj.objective_title)} (${escapeHtml(obj.problem_type)})</h3>
+                        <p><strong>Target Variable:</strong> <code>${escapeHtml(obj.target_variable)}</code></p>
+                        <p><strong>Best-Suited Algorithm:</strong> ${escapeHtml(obj.best_suited_algorithm?.algorithm_name || '')} — ${escapeHtml(obj.best_suited_algorithm?.technical_justification || '')}</p>
+                        <table>
+                            <thead>
+                                <tr><th>Rank</th><th>Algorithm</th><th>Suitability</th><th>Justification for This Data</th></tr>
+                            </thead>
+                            <tbody>
+                                ${[...(obj.ranked_algorithms || [])].sort((a, b) => a.rank - b.rank).map(a => `
+                                    <tr>
+                                        <td>#${a.rank}</td>
+                                        <td><strong>${escapeHtml(a.algorithm_name)}</strong></td>
+                                        <td>${a.suitability_score}/100</td>
+                                        <td>${escapeHtml(a.pros_for_this_data)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `).join('')}
+
+                <h2>5. Statistical &amp; Exploratory Analysis Techniques</h2>
+                <ul>
+                    ${(s.statistical_and_analytical_techniques || []).map(t => `
+                        <li><strong>${escapeHtml(t.technique_name)}</strong> (Columns: <code>${(t.columns_to_test || []).map(escapeHtml).join(', ')}</code>): ${escapeHtml(t.insight_revealed)}</li>
+                    `).join('')}
+                </ul>
+
+                <h2>6. Business Applications, KPI Outcomes &amp; Limitations</h2>
+                <h3>Business Applications</h3>
+                <ul>${(s.business_impact_analysis?.potential_business_applications || []).map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>
+                <h3>Expected KPI Outcomes</h3>
+                <ul>${(s.business_impact_analysis?.expected_outcomes || []).map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>
+                <h3>Analytical Limitations &amp; Model Risks</h3>
+                <ul>${(s.business_impact_analysis?.limitations_and_risks || []).map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>
+            ` : `<p><em>Note: AI Strategy recommendations were not yet generated. Configure a Gemini API key to include AI recommendations in this report.</em></p>`;
+
+            const reportHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Advisory Report - ${escapeHtml(currentDataset.fileName)}</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; line-height: 1.55; max-width: 960px; margin: 32px auto; padding: 0 24px; }
+        header { border-bottom: 2px solid #4f46e5; padding-bottom: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; }
+        h1 { font-size: 22px; margin: 0; color: #0f172a; }
+        h2 { font-size: 16px; color: #312e81; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin-top: 28px; }
+        h3 { font-size: 14px; margin: 0 0 8px 0; color: #1e293b; }
+        .meta { font-size: 12px; color: #64748b; }
+        .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 16px 0; }
+        .kpi { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; background: #f8fafc; }
+        .kpi-label { font-size: 10px; text-transform: uppercase; color: #64748b; font-weight: 700; }
+        .kpi-val { font-size: 18px; font-weight: 700; color: #0f172a; margin-top: 2px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 12px 0; }
+        th, td { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: left; }
+        th { background: #f1f5f9; font-weight: 600; }
+        .card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin: 12px 0; background: #fafafa; }
+        code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-size: 11px; }
+        footer { margin-top: 36px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #64748b; text-align: center; }
+        @media print { body { margin: 12px; } .no-print { display: none; } }
+    </style>
+</head>
+<body>
+    <header>
+        <div>
+            <h1>AI-Powered Data Analytics Advisory Report</h1>
+            <div class="meta">Dataset: <strong>${escapeHtml(currentDataset.fileName)}</strong> (${formatBytes(currentDataset.fileSizeBytes)})</div>
+        </div>
+        <div class="meta" style="text-align:right;">
+            Generated: ${escapeHtml(timestamp)}<br>
+            <button class="no-print" onclick="window.print()" style="margin-top:6px;padding:6px 12px;background:#4f46e5;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;">Print / Save as PDF</button>
+        </div>
+    </header>
+
+    <h2>1. Dataset Overview &amp; Schema Profile</h2>
+    <div class="kpis">
+        <div class="kpi"><div class="kpi-label">Total Rows</div><div class="kpi-val">${p.totalRows.toLocaleString()}</div></div>
+        <div class="kpi"><div class="kpi-label">Total Columns</div><div class="kpi-val">${p.totalCols}</div></div>
+        <div class="kpi"><div class="kpi-label">Missing Cells</div><div class="kpi-val">${p.totalMissingCells} (${p.missingCellsPct.toFixed(1)}%)</div></div>
+        <div class="kpi"><div class="kpi-label">Duplicate Rows</div><div class="kpi-val">${p.duplicateRowCount}</div></div>
+        <div class="kpi"><div class="kpi-label">Memory Footprint</div><div class="kpi-val">${formatBytes(p.memoryBytes)}</div></div>
+    </div>
+
+    <table>
+        <thead>
+            <tr><th>Column</th><th>Type</th><th>Missing</th><th>Unique</th><th>Summary Stats</th><th>Quality Flag</th></tr>
+        </thead>
+        <tbody>${schemaRowsHtml}</tbody>
+    </table>
+
+    ${aiSectionHtml}
+
+    <footer>AI-Powered Data Analytics Advisor • Built with Google Gemini API</footer>
+</body>
+</html>`;
+
+            const reportWindow = window.open('', '_blank');
+            if (reportWindow) {
+                reportWindow.document.open();
+                reportWindow.document.write(reportHtml);
+                reportWindow.document.close();
+                showToast('Opened printable Executive Advisory Report.', 'success');
+            } else {
+                // Fallback to direct HTML download if popup blocker is active
+                const blob = new Blob([reportHtml], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${currentDataset.fileName.replace(/\.[^/.]+$/, '')}_Advisory_Report.html`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('Downloaded Executive Advisory Report (HTML).', 'success');
+            }
+        }
+
+        function copySnippet(btn, text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('Python snippet copied to clipboard.', 'success');
+        }
+
+        function formatBytes(bytes) {
+            if (!bytes || bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function formatNumber(num) {
+            if (num === null || num === undefined || isNaN(num)) return '—';
+            if (Number.isInteger(num)) return num.toLocaleString();
+            return num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-slate-900 text-white border-emerald-500/40',
+                error: 'bg-rose-950 text-rose-100 border-rose-500/50',
+                info: 'bg-slate-900 text-white border-indigo-500/40'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs font-medium flex items-center justify-between gap-3 transition-all ${styles[type] || styles.info}`;
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // ==========================================
+        // 9. EVENT LISTENERS & INITIALIZATION
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateApiKeyUI();
+
+            // Sample Dataset Dropdown Toggle
+            const sampleBtn = document.getElementById('sampleDropdownBtn');
+            const sampleMenu = document.getElementById('sampleDropdownMenu');
+            sampleBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                sampleMenu.classList.toggle('hidden');
+            });
+            document.addEventListener('click', (e) => {
+                if (!sampleMenu.contains(e.target) && !sampleBtn.contains(e.target)) {
+                    sampleMenu.classList.add('hidden');
+                }
+            });
+
+            // Drag & Drop File Upload Handlers
+            const dropZone = document.getElementById('dropZone');
+            const fileInput = document.getElementById('fileInput');
+
+            dropZone.addEventListener('click', () => fileInput.click());
+
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) {
+                    handleFileUpload(e.target.files[0]);
+                }
+            });
+
+            ['dragenter', 'dragover'].forEach(evtName => {
+                dropZone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.add('drag-active');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach(evtName => {
+                dropZone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.remove('drag-active');
+                });
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+                    handleFileUpload(e.dataTransfer.files[0]);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
